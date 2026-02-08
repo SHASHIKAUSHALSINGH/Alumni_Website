@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { CheckCircle2, User, GraduationCap, Briefcase } from 'lucide-react';
+import { CheckCircle2, User, GraduationCap, Briefcase, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
+import { alumniApi } from '@/lib/api';
 
 type FormData = {
   firstName: string;
@@ -37,11 +38,55 @@ const departments = [
 export default function RegisterPage() {
   const [step, setStep] = useState(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const { register, handleSubmit, formState: { errors } } = useForm<FormData>();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { register, handleSubmit, formState: { errors }, trigger, getValues } = useForm<FormData>({
+    shouldUnregister: false, // Keep values when fields are unmounted (for multi-step form)
+    mode: 'onChange', // Validate on every change to keep state in sync
+  });
 
-  const onSubmit = (data: FormData) => {
-    console.log('Form submitted:', data);
-    setIsSubmitted(true);
+  const nextStep = async () => {
+    // Validate current step fields before proceeding
+    let fieldsToValidate: Array<keyof FormData> = [];
+    
+    if (step === 1) {
+      fieldsToValidate = ['firstName', 'lastName', 'email'];
+    } else if (step === 2) {
+      fieldsToValidate = ['batch', 'department'];
+    }
+    
+    const isValid = await trigger(fieldsToValidate);
+    if (isValid) {
+      setStep(step + 1);
+    }
+  };
+
+  const onSubmit = async (data: FormData) => {
+    setIsLoading(true);
+    setError(null);
+   
+try {
+      // Create FormData for API submission
+      const formData = new FormData();
+      formData.append('firstName', data.firstName);
+      formData.append('lastName', data.lastName);
+      formData.append('email', data.email);
+      formData.append('phone', data.phone || '');
+      formData.append('batch', data.batch);
+      formData.append('department', data.department);
+      formData.append('currentRole', data.currentRole || '');
+      formData.append('currentCompany', data.currentCompany || '');
+      formData.append('location', data.location || '');
+      formData.append('linkedin', data.linkedin || '');
+      formData.append('bio', data.bio || '');
+      
+      await alumniApi.submit(formData);
+      setIsSubmitted(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to submit registration');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const totalSteps = 3;
@@ -143,6 +188,21 @@ export default function RegisterPage() {
             Connect with fellow alumni and stay updated with campus events
           </p>
         </div>
+
+        {/* Error Display */}
+        {error && (
+          <div style={{
+            backgroundColor: '#fef2f2',
+            border: '1px solid #fecaca',
+            borderRadius: '0.5rem',
+            padding: '1rem',
+            marginBottom: '1.5rem',
+            color: '#dc2626',
+            fontSize: '0.875rem'
+          }}>
+            {error}
+          </div>
+        )}
 
         {/* Progress Indicator */}
         <div style={{ marginBottom: '2rem' }}>
@@ -594,7 +654,7 @@ export default function RegisterPage() {
               {step < totalSteps ? (
                 <button
                   type="button"
-                  onClick={() => setStep(step + 1)}
+                  onClick={nextStep}
                   style={{
                     padding: '0.75rem 1.5rem',
                     backgroundColor: '#3b82f6',
@@ -612,19 +672,24 @@ export default function RegisterPage() {
               ) : (
                 <button 
                   type="submit"
+                  disabled={isLoading}
                   style={{
                     padding: '0.75rem 1.5rem',
-                    backgroundColor: '#3b82f6',
+                    backgroundColor: isLoading ? '#93c5fd' : '#3b82f6',
                     color: 'white',
                     fontSize: '0.875rem',
                     fontWeight: '500',
                     border: 'none',
                     borderRadius: '0.5rem',
-                    cursor: 'pointer',
-                    transition: 'background-color 0.2s'
+                    cursor: isLoading ? 'not-allowed' : 'pointer',
+                    transition: 'background-color 0.2s',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem'
                   }}
                 >
-                  Complete Registration
+                  {isLoading && <Loader2 style={{ width: '1rem', height: '1rem', animation: 'spin 1s linear infinite' }} />}
+                  {isLoading ? 'Submitting...' : 'Complete Registration'}
                 </button>
               )}
             </div>

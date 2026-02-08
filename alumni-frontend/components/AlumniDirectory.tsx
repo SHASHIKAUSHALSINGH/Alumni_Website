@@ -1,93 +1,133 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Search, MapPin, Briefcase, Building2 } from 'lucide-react';
+import { Search, MapPin, Briefcase, Building2, Loader2, GraduationCap } from 'lucide-react';
 import { ImageWithFallback } from '@/components/figma/ImageWithFallback';
+import { alumniApi } from '@/lib/api';
 
-const mockAlumni = [
-  {
-    id: 1,
-    name: 'Dr. Sarah Johnson',
-    batch: '2010',
-    department: 'Computer Science',
-    role: 'Chief Technology Officer',
-    company: 'TechCorp Inc.',
-    location: 'San Francisco, USA',
-    image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&h=400&fit=crop&crop=face',
-  },
-  {
-    id: 2,
-    name: 'Michael Chen',
-    batch: '2012',
-    department: 'Mechanical Engineering',
-    role: 'Founder & CEO',
-    company: 'StartupHub',
-    location: 'Singapore',
-    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop&crop=face',
-  },
-  {
-    id: 3,
-    name: 'Priya Sharma',
-    batch: '2015',
-    department: 'Physics',
-    role: 'Research Scientist',
-    company: 'NASA',
-    location: 'Houston, USA',
-    image: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=400&h=400&fit=crop&crop=face',
-  },
-  {
-    id: 4,
-    name: 'Rajesh Kumar',
-    batch: '2008',
-    department: 'Electronics',
-    role: 'Senior Manager',
-    company: 'Google',
-    location: 'Bangalore, India',
-    image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop&crop=face',
-  },
-  {
-    id: 5,
-    name: 'Emily White',
-    batch: '2013',
-    department: 'Civil Engineering',
-    role: 'Project Manager',
-    company: 'BuildCorp',
-    location: 'London, UK',
-    image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop&crop=face',
-  },
-  {
-    id: 6,
-    name: 'David Lee',
-    batch: '2011',
-    department: 'Computer Science',
-    role: 'Data Scientist',
-    company: 'Amazon',
-    location: 'Seattle, USA',
-    image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop&crop=face',
-  },
+// Alumni interface matching API response
+interface Alumni {
+  _id: string;
+  name: string;
+  email: string;
+  phone: string;
+  batch: string;
+  department: string;
+  role: string;
+  company: string;
+  location: string;
+  linkedin: string;
+  bio: string;
+  photo: string;
+  status: string;
+}
+
+interface Pagination {
+  total: number;
+  page: number;
+  pages: number;
+  limit: number;
+}
+
+const departments = [
+  'All',
+  'Computer Science',
+  'Mechanical Engineering',
+  'Electronics Engineering',
+  'Civil Engineering',
+  'Electrical Engineering',
+  'Chemical Engineering',
+  'Physics',
+  'Chemistry',
+  'Mathematics',
+  'Biotechnology',
+  'Information Technology'
 ];
 
-const departments = ['All', 'Computer Science', 'Mechanical Engineering', 'Physics', 'Electronics', 'Civil Engineering'];
-const batches = ['All', '2008', '2010', '2011', '2012', '2013', '2015'];
+const batches = [
+  'All',
+  '2024', '2023', '2022', '2021', '2020',
+  '2019', '2018', '2017', '2016', '2015',
+  '2014', '2013', '2012', '2011', '2010',
+  '2009', '2008', '2007', '2006', '2005'
+];
 
 interface AlumniDirectoryProps {
   hideHeader?: boolean;
 }
 
 export default function AlumniDirectory({ hideHeader = false }: AlumniDirectoryProps) {
+  const [alumni, setAlumni] = useState<Alumni[]>([]);
+  const [pagination, setPagination] = useState<Pagination>({ total: 0, page: 1, pages: 0, limit: 12 });
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState('All');
   const [selectedBatch, setSelectedBatch] = useState('All');
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const filteredAlumni = mockAlumni.filter((alumni) => {
-    const matchesSearch = alumni.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         alumni.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         alumni.location.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesDepartment = selectedDepartment === 'All' || alumni.department === selectedDepartment;
-    const matchesBatch = selectedBatch === 'All' || alumni.batch === selectedBatch;
+  // Fetch alumni from API
+  const fetchAlumni = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
     
-    return matchesSearch && matchesDepartment && matchesBatch;
+    try {
+      // Build params for API call
+      const params: Record<string, string | number> = {
+        page: 1,
+        limit: 50, // Get more alumni for directory view
+      };
+      
+      if (selectedDepartment !== 'All') {
+        params.department = selectedDepartment;
+      }
+      
+      if (selectedBatch !== 'All') {
+        params.batch = selectedBatch;
+      }
+
+      let response;
+      
+      // If there's a search query, use search endpoint
+      if (searchQuery.trim()) {
+        response = await alumniApi.search(searchQuery, 1, 50);
+      } else {
+        // Otherwise use the regular getAlumni with filters
+        response = await alumniApi.getAlumni(params);
+      }
+      
+      setAlumni(response.data || []);
+      setPagination(response.pagination || { total: 0, page: 1, pages: 0, limit: 50 });
+    } catch (err) {
+      console.error('Error fetching alumni:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load alumni');
+      setAlumni([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [selectedDepartment, selectedBatch, searchQuery]);
+
+  // Fetch alumni on component mount and when filters change
+  useEffect(() => {
+    fetchAlumni();
+  }, [fetchAlumni]);
+
+  // Debounce search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchAlumni();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Filter alumni locally for instant feedback (in addition to API filtering)
+  const filteredAlumni = alumni.filter((alumniItem) => {
+    const matchesSearch = searchQuery === '' || 
+      alumniItem.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (alumniItem.company && alumniItem.company.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (alumniItem.location && alumniItem.location.toLowerCase().includes(searchQuery.toLowerCase()));
+    
+    return matchesSearch;
   });
 
   return (
@@ -102,7 +142,7 @@ export default function AlumniDirectory({ hideHeader = false }: AlumniDirectoryP
           <div style={{ maxWidth: '80rem', margin: '0 auto', padding: '0 1rem' }}>
             <h1 style={{ fontSize: '2.25rem', fontWeight: 'bold', marginBottom: '1rem' }}>Alumni Directory</h1>
             <p style={{ fontSize: '1.25rem', color: 'rgba(191, 219, 254, 1)' }}>
-              Connect with {mockAlumni.length}+ alumni from around the world
+              Connect with {pagination.total}+ alumni from around the world
             </p>
           </div>
         </div>
@@ -128,7 +168,7 @@ export default function AlumniDirectory({ hideHeader = false }: AlumniDirectoryP
             gridTemplateColumns: 'repeat(1, 1fr)', 
             gap: '1rem' 
           }} className="md:grid-cols-4">
-            <div style={{ gridColumn: 'span 2' }} className="relative">
+            <div style={{ gridColumn: 'span 2', position: 'relative' }}>
               <Search style={{ 
                 position: 'absolute', 
                 left: '1rem', 
@@ -154,9 +194,22 @@ export default function AlumniDirectory({ hideHeader = false }: AlumniDirectoryP
                   borderRadius: '0.75rem',
                   fontSize: '1rem',
                   color: '#374151',
-                  outline: 'none'
+                  outline: 'none',
+                  boxSizing: 'border-box'
                 }}
               />
+              {isLoading && (
+                <Loader2 style={{ 
+                  position: 'absolute', 
+                  right: '1rem', 
+                  top: '50%', 
+                  transform: 'translateY(-50%)', 
+                  color: '#3b82f6',
+                  width: '1.25rem',
+                  height: '1.25rem',
+                  animation: 'spin 1s linear infinite'
+                }} />
+              )}
             </div>
 
             <select 
@@ -212,7 +265,11 @@ export default function AlumniDirectory({ hideHeader = false }: AlumniDirectoryP
             fontSize: '0.875rem',
             color: '#6b7280'
           }}>
-            <span style={{ fontWeight: '500' }}>Showing {filteredAlumni.length} results</span>
+            {isLoading ? (
+              <span>Loading alumni...</span>
+            ) : (
+              <span style={{ fontWeight: '500' }}>Showing {filteredAlumni.length} results</span>
+            )}
             {(selectedDepartment !== 'All' || selectedBatch !== 'All' || searchQuery) && (
               <button
                 onClick={() => {
@@ -234,125 +291,241 @@ export default function AlumniDirectory({ hideHeader = false }: AlumniDirectoryP
           </div>
         </motion.div>
 
-        {/* Alumni Grid */}
-        <div style={{ 
-          display: 'grid', 
-          gridTemplateColumns: 'repeat(1, 1fr)', 
-          gap: '2rem' 
-        }} className="md:grid-cols-2 lg:grid-cols-3">
-          {filteredAlumni.map((alumni, index) => (
-            <motion.div
-              key={alumni.id}
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              whileHover={{ y: -8, transition: { duration: 0.2 } }}
-              style={{ 
-                backgroundColor: '#ffffff', 
-                borderRadius: '1rem', 
-                boxShadow: '0 10px 40px rgba(0,0,0,0.08)',
-                overflow: 'hidden',
-                border: '1px solid #e5e7eb'
+        {/* Error State */}
+        {error && (
+          <div style={{ 
+            textAlign: 'center', 
+            padding: '2rem', 
+            backgroundColor: '#fef2f2',
+            borderRadius: '0.75rem',
+            border: '1px solid #fecaca',
+            marginBottom: '2rem'
+          }}>
+            <p style={{ color: '#dc2626', marginBottom: '1rem' }}>{error}</p>
+            <button
+              onClick={fetchAlumni}
+              style={{
+                padding: '0.75rem 1.5rem',
+                backgroundColor: '#3b82f6',
+                color: 'white',
+                border: 'none',
+                borderRadius: '0.5rem',
+                cursor: 'pointer'
               }}
             >
-              <div style={{ 
-                aspectRatio: '1', 
-                overflow: 'hidden', 
-                background: 'linear-gradient(135deg, #f3f4f6, #e5e7eb)' 
-              }}>
-                <ImageWithFallback
-                  src={alumni.image}
-                  alt={alumni.name}
-                  className="w-full h-full object-cover hover:scale-110 transition-transform duration-500"
-                />
-              </div>
-              <div style={{ padding: '1.5rem' }}>
-                <h3 style={{ 
-                  fontSize: '1.25rem', 
-                  fontWeight: 'bold', 
-                  color: '#111827',
-                  marginBottom: '0.5rem'
-                }}>{alumni.name}</h3>
-                <span style={{
-                  display: 'inline-block',
-                  backgroundColor: '#ede9fe',
-                  color: '#7c3aed',
-                  fontSize: '0.75rem',
-                  fontWeight: '600',
-                  padding: '0.25rem 0.75rem',
-                  borderRadius: '9999px',
-                  marginBottom: '1rem'
+              Try Again
+            </button>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {isLoading && alumni.length === 0 && !error && (
+          <div style={{ textAlign: 'center', padding: '4rem' }}>
+            <Loader2 style={{ width: '3rem', height: '3rem', color: '#3b82f6', animation: 'spin 1s linear infinite', margin: '0 auto' }} />
+            <p style={{ marginTop: '1rem', color: '#6b7280' }}>Loading alumni...</p>
+          </div>
+        )}
+
+        {/* Alumni Grid */}
+        {!isLoading && !error && filteredAlumni.length > 0 && (
+          <div style={{ 
+            display: 'grid', 
+            gridTemplateColumns: 'repeat(1, 1fr)', 
+            gap: '2rem' 
+          }} className="md:grid-cols-2 lg:grid-cols-3">
+            {filteredAlumni.map((alumniItem, index) => (
+              <motion.div
+                key={alumniItem._id}
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: index * 0.05 }}
+                whileHover={{ y: -8, transition: { duration: 0.2 } }}
+                style={{ 
+                  backgroundColor: '#ffffff', 
+                  borderRadius: '1rem', 
+                  boxShadow: '0 10px 40px rgba(0,0,0,0.08)',
+                  overflow: 'hidden',
+                  border: '1px solid #e5e7eb'
+                }}
+              >
+                <div style={{ 
+                  aspectRatio: '1', 
+                  overflow: 'hidden', 
+                  background: 'linear-gradient(135deg, #f3f4f6, #e5e7eb)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
                 }}>
-                  Batch of {alumni.batch}
-                </span>
-                
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.875rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
-                    <Building2 style={{ width: '1rem', height: '1rem', marginTop: '0.125rem', flexShrink: 0, color: '#9ca3af' }} />
-                    <span style={{ color: '#4b5563' }}>{alumni.department}</span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
-                    <Briefcase style={{ width: '1rem', height: '1rem', marginTop: '0.125rem', flexShrink: 0, color: '#9ca3af' }} />
-                    <div>
-                      <p style={{ fontWeight: '500', color: '#111827' }}>{alumni.role}</p>
-                      <p style={{ color: '#2563eb', fontWeight: '500' }}>{alumni.company}</p>
+                  {alumniItem.photo ? (
+                    <ImageWithFallback
+                      src={alumniItem.photo}
+                      alt={alumniItem.name}
+                      className="w-full h-full object-cover hover:scale-110 transition-transform duration-500"
+                    />
+                  ) : (
+                    <div style={{
+                      width: '100%',
+                      height: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)'
+                    }}>
+                      <span style={{ 
+                        fontSize: '4rem', 
+                        fontWeight: 'bold', 
+                        color: 'white' 
+                      }}>
+                        {alumniItem.name.charAt(0).toUpperCase()}
+                      </span>
                     </div>
+                  )}
+                </div>
+                <div style={{ padding: '1.5rem' }}>
+                  <h3 style={{ 
+                    fontSize: '1.25rem', 
+                    fontWeight: 'bold', 
+                    color: '#111827',
+                    marginBottom: '0.5rem'
+                  }}>{alumniItem.name}</h3>
+                  <span style={{
+                    display: 'inline-block',
+                    backgroundColor: '#ede9fe',
+                    color: '#7c3aed',
+                    fontSize: '0.75rem',
+                    fontWeight: '600',
+                    padding: '0.25rem 0.75rem',
+                    borderRadius: '9999px',
+                    marginBottom: '1rem'
+                  }}>
+                    Batch of {alumniItem.batch}
+                  </span>
+                  
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.875rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
+                      <Building2 style={{ width: '1rem', height: '1rem', marginTop: '0.125rem', flexShrink: 0, color: '#9ca3af' }} />
+                      <span style={{ color: '#4b5563' }}>{alumniItem.department}</span>
+                    </div>
+                    {(alumniItem.role || alumniItem.company) && (
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
+                        <Briefcase style={{ width: '1rem', height: '1rem', marginTop: '0.125rem', flexShrink: 0, color: '#9ca3af' }} />
+                        <div>
+                          <p style={{ fontWeight: '500', color: '#111827' }}>{alumniItem.role || 'N/A'}</p>
+                          {alumniItem.company && <p style={{ color: '#2563eb', fontWeight: '500' }}>{alumniItem.company}</p>}
+                        </div>
+                      </div>
+                    )}
+                    {alumniItem.location && (
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
+                        <MapPin style={{ width: '1rem', height: '1rem', marginTop: '0.125rem', flexShrink: 0, color: '#9ca3af' }} />
+                        <span style={{ color: '#4b5563' }}>{alumniItem.location}</span>
+                      </div>
+                    )}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
-                    <MapPin style={{ width: '1rem', height: '1rem', marginTop: '0.125rem', flexShrink: 0, color: '#9ca3af' }} />
-                    <span style={{ color: '#4b5563' }}>{alumni.location}</span>
+
+                  <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1.5rem' }}>
+                    {alumniItem.linkedin && (
+                      <a
+                        href={alumniItem.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          flex: 1,
+                          padding: '0.75rem 1rem',
+                          backgroundColor: '#0077b5',
+                          color: 'white',
+                          fontWeight: '500',
+                          borderRadius: '0.75rem',
+                          border: 'none',
+                          cursor: 'pointer',
+                          textDecoration: 'none',
+                          textAlign: 'center',
+                          transition: 'all 0.2s'
+                        }}
+                      >
+                        LinkedIn
+                      </a>
+                    )}
+                    <button style={{
+                      flex: 1,
+                      padding: '0.75rem 1rem',
+                      backgroundColor: '#111827',
+                      color: 'white',
+                      fontWeight: '500',
+                      borderRadius: '0.75rem',
+                      border: 'none',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s'
+                    }}
+                    onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#1f2937'}
+                    onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#111827'}
+                    >
+                      Connect
+                    </button>
                   </div>
                 </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
 
-                <button style={{
-                  width: '100%',
-                  marginTop: '1.5rem',
-                  padding: '0.75rem 1rem',
-                  backgroundColor: '#111827',
-                  color: 'white',
-                  fontWeight: '500',
-                  borderRadius: '0.75rem',
-                  border: 'none',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s'
-                }}
-                onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#1f2937'}
-                onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#111827'}
-                >
-                  Connect
-                </button>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-
-        {filteredAlumni.length === 0 && (
+        {/* Empty State */}
+        {!isLoading && !error && filteredAlumni.length === 0 && (
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             style={{ textAlign: 'center', padding: '4rem 0' }}
           >
-            <p style={{ color: '#6b7280', fontSize: '1.125rem' }}>No alumni found matching your criteria.</p>
-            <button
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedDepartment('All');
-                setSelectedBatch('All');
-              }}
-              style={{
-                marginTop: '1rem',
-                color: '#2563eb',
-                fontWeight: '500',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer'
-              }}
-            >
-              Clear all filters
-            </button>
+            <div style={{
+              width: '80px',
+              height: '80px',
+              borderRadius: '50%',
+              backgroundColor: '#f3f4f6',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 1.5rem'
+            }}>
+              <GraduationCap style={{ width: '40px', height: '40px', color: '#9ca3af' }} />
+            </div>
+            <p style={{ color: '#374151', fontSize: '1.25rem', fontWeight: '500', marginBottom: '0.5rem' }}>
+              No alumni found
+            </p>
+            <p style={{ color: '#6b7280', fontSize: '1rem', marginBottom: '1.5rem' }}>
+              {(selectedDepartment !== 'All' || selectedBatch !== 'All' || searchQuery) 
+                ? 'Try adjusting your search filters to find more alumni.'
+                : 'No approved alumni yet. Check back soon!'}
+            </p>
+            {(selectedDepartment !== 'All' || selectedBatch !== 'All' || searchQuery) && (
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedDepartment('All');
+                  setSelectedBatch('All');
+                }}
+                style={{
+                  padding: '0.75rem 1.5rem',
+                  backgroundColor: '#3b82f6',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '0.5rem',
+                  fontWeight: '500',
+                  cursor: 'pointer'
+                }}
+              >
+                Clear all filters
+              </button>
+            )}
           </motion.div>
         )}
       </div>
+
+      {/* CSS for spinner animation */}
+      <style jsx global>{`
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+      `}</style>
     </div>
   );
 }

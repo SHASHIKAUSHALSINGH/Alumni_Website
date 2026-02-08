@@ -245,7 +245,7 @@ export default function HomePage() {
 
           {/* View All Achievements Button */}
           <div style={{ textAlign: 'center', marginTop: '2.5rem' }}>
-            <Link href="/achievements">
+            <Link href="/institution">
               <button style={{
                 padding: '0.75rem 2rem',
                 backgroundColor: 'transparent',

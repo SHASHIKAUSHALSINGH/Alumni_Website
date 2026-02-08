@@ -11,13 +11,13 @@ export default function Navbar() {
 
   const navItems = [
     { name: 'Home', path: '/' },
-    { name: 'Alumni', path: '/directory' },
-    { name: 'Events', path: '/events' },
-    { name: 'Achievements', path: '/achievements' },
-    { name: 'Mentorship', path: '/mentorship' },
-    { name: 'News', path: '/news' },
-    { name: 'Donate', path: '/donate' },
-    { name: 'Contact', path: '/contact' }
+    { name: 'Alumni', path: '/search' },
+    // { name: 'Events', path: '/events' },
+    // { name: 'Achievements', path: '/achievements' },
+    // { name: 'Mentorship', path: '/mentorship' },
+    // { name: 'News', path: '/news' },
+    // { name: 'Donate', path: '/donate' },
+    { name: 'About Institution', path: '/institution' }
   ];
 
   const isActive = (path: string) => pathname === path;
