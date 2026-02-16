@@ -207,14 +207,14 @@ export default function AdminLoginPage() {
           </button>
         </form>
 
-        <p style={{
+        {/* <p style={{
           textAlign: 'center',
           color: '#6b7280',
           fontSize: '0.75rem',
           marginTop: '1.5rem'
         }}>
           Default: admin / Admin@123
-        </p>
+        </p> */}
       </motion.div>
 
       <style jsx global>{`
