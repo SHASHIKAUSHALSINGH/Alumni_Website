@@ -1,4 +1,5 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../.env'), override: true });
 
 const express = require('express');
 const cors = require('cors');
@@ -10,15 +11,36 @@ const seedAdmin = require('./utils/seedAdmin');
 const alumniRoutes = require('./routes/alumni');
 const adminRoutes = require('./routes/admin');
 const { apiLimiter } = require('./middleware/rateLimiter');
+const { notFoundHandler, globalErrorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
 // Security Middleware
-app.use(helmet());
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" }
+}));
 
 // CORS Configuration
+const allowedOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map(url => url.trim())
+  .concat(['http://localhost:3000', 'http://localhost:3001', 'http://127.0.0.1:3000'])
+  .filter(Boolean);
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin: (origin, callback) => {
+    // Allow requests with no origin (e.g., Postman, curl, mobile apps)
+    if (!origin) return callback(null, true);
+
+    // Allow all origins in development mode (e.g., localhost, network IPs)
+    if (process.env.NODE_ENV !== 'production') return callback(null, true);
+
+    if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+      return callback(null, true);
+    }
+
+    return callback(new Error('CORS request blocked: Origin not allowed'));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
@@ -50,60 +72,10 @@ app.use('/api/alumni', alumniRoutes);
 app.use('/api/admin', adminRoutes);
 
 // 404 Handler
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    error: 'Endpoint not found'
-  });
-});
+app.use(notFoundHandler);
 
 // Global Error Handler
-app.use((err, req, res, next) => {
-  console.error('Server Error:', err);
-  
-  // Multer file size error
-  if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({
-      success: false,
-      error: 'File size too large. Maximum size is 5MB.'
-    });
-  }
-
-  // Multer file type error
-  if (err.message === 'Only image files are allowed!') {
-    return res.status(400).json({
-      success: false,
-      error: err.message
-    });
-  }
-
-  // Mongoose validation error
-  if (err.name === 'ValidationError') {
-    const errors = Object.values(err.errors).map(e => e.message);
-    return res.status(400).json({
-      success: false,
-      error: 'Validation failed',
-      details: errors
-    });
-  }
-
-  // Mongoose duplicate key error
-  if (err.code === 11000) {
-    const field = Object.keys(err.keyValue)[0];
-    return res.status(400).json({
-      success: false,
-      error: `${field} already exists`
-    });
-  }
-
-  // Default error
-  res.status(500).json({
-    success: false,
-    error: process.env.NODE_ENV === 'production' 
-      ? 'Something went wrong' 
-      : err.message
-  });
-});
+app.use(globalErrorHandler);
 
 // Start Server
 const PORT = process.env.PORT || 5000;
