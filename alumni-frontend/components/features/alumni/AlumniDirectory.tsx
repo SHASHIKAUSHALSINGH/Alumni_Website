@@ -3,8 +3,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Search, MapPin, Briefcase, Building2, Loader2, GraduationCap } from 'lucide-react';
-import { ImageWithFallback } from '@/components/figma/ImageWithFallback';
+import { ImageWithFallback } from '@/components/common/ImageWithFallback';
+import AlumniCard from '@/components/common/AlumniCard';
 import { alumniApi } from '@/lib/api';
+import { t } from '@/lib/i18n';
 
 // Alumni interface matching API response
 interface Alumni {
@@ -140,9 +142,9 @@ export default function AlumniDirectory({ hideHeader = false }: AlumniDirectoryP
           padding: '4rem 0' 
         }}>
           <div style={{ maxWidth: '80rem', margin: '0 auto', padding: '0 1rem' }}>
-            <h1 style={{ fontSize: '2.25rem', fontWeight: 'bold', marginBottom: '1rem' }}>Alumni Directory</h1>
+            <h1 style={{ fontSize: '2.25rem', fontWeight: 'bold', marginBottom: '1rem' }}>{t('alumni.directoryTitle')}</h1>
             <p style={{ fontSize: '1.25rem', color: 'rgba(191, 219, 254, 1)' }}>
-              Connect with {pagination.total}+ alumni from around the world
+              {t('alumni.directorySubtitle')}
             </p>
           </div>
         </div>
@@ -180,7 +182,7 @@ export default function AlumniDirectory({ hideHeader = false }: AlumniDirectoryP
               }} />
               <input
                 type="text"
-                placeholder="Search by name, company, or location..."
+                placeholder={t('alumni.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{ 
@@ -328,143 +330,13 @@ export default function AlumniDirectory({ hideHeader = false }: AlumniDirectoryP
 
         {/* Alumni Grid */}
         {!isLoading && !error && filteredAlumni.length > 0 && (
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(1, 1fr)', 
-            gap: '2rem' 
-          }} className="md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
             {filteredAlumni.map((alumniItem, index) => (
-              <motion.div
+              <AlumniCard
                 key={alumniItem._id}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: index * 0.05 }}
-                whileHover={{ y: -8, transition: { duration: 0.2 } }}
-                style={{ 
-                  backgroundColor: '#ffffff', 
-                  borderRadius: '1rem', 
-                  boxShadow: '0 10px 40px rgba(0,0,0,0.08)',
-                  overflow: 'hidden',
-                  border: '1px solid #e5e7eb'
-                }}
-              >
-                <div style={{ 
-                  aspectRatio: '1', 
-                  overflow: 'hidden', 
-                  background: 'linear-gradient(135deg, #f3f4f6, #e5e7eb)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
-                  {alumniItem.photo ? (
-                    <ImageWithFallback
-                      src={alumniItem.photo}
-                      alt={alumniItem.name}
-                      className="w-full h-full object-cover hover:scale-110 transition-transform duration-500"
-                    />
-                  ) : (
-                    <div style={{
-                      width: '100%',
-                      height: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)'
-                    }}>
-                      <span style={{ 
-                        fontSize: '4rem', 
-                        fontWeight: 'bold', 
-                        color: 'white' 
-                      }}>
-                        {alumniItem.name.charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                  )}
-                </div>
-                <div style={{ padding: '1.5rem' }}>
-                  <h3 style={{ 
-                    fontSize: '1.25rem', 
-                    fontWeight: 'bold', 
-                    color: '#111827',
-                    marginBottom: '0.5rem'
-                  }}>{alumniItem.name}</h3>
-                  <span style={{
-                    display: 'inline-block',
-                    backgroundColor: '#ede9fe',
-                    color: '#7c3aed',
-                    fontSize: '0.75rem',
-                    fontWeight: '600',
-                    padding: '0.25rem 0.75rem',
-                    borderRadius: '9999px',
-                    marginBottom: '1rem'
-                  }}>
-                    Batch of {alumniItem.batch}
-                  </span>
-                  
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.875rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
-                      <Building2 style={{ width: '1rem', height: '1rem', marginTop: '0.125rem', flexShrink: 0, color: '#9ca3af' }} />
-                      <span style={{ color: '#4b5563' }}>{alumniItem.department}</span>
-                    </div>
-                    {(alumniItem.role || alumniItem.company) && (
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
-                        <Briefcase style={{ width: '1rem', height: '1rem', marginTop: '0.125rem', flexShrink: 0, color: '#9ca3af' }} />
-                        <div>
-                          <p style={{ fontWeight: '500', color: '#111827' }}>{alumniItem.role || 'N/A'}</p>
-                          {alumniItem.company && <p style={{ color: '#2563eb', fontWeight: '500' }}>{alumniItem.company}</p>}
-                        </div>
-                      </div>
-                    )}
-                    {alumniItem.location && (
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
-                        <MapPin style={{ width: '1rem', height: '1rem', marginTop: '0.125rem', flexShrink: 0, color: '#9ca3af' }} />
-                        <span style={{ color: '#4b5563' }}>{alumniItem.location}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1.5rem' }}>
-                    {alumniItem.linkedin && (
-                      <a
-                        href={alumniItem.linkedin}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          flex: 1,
-                          padding: '0.75rem 1rem',
-                          backgroundColor: '#0077b5',
-                          color: 'white',
-                          fontWeight: '500',
-                          borderRadius: '0.75rem',
-                          border: 'none',
-                          cursor: 'pointer',
-                          textDecoration: 'none',
-                          textAlign: 'center',
-                          transition: 'all 0.2s'
-                        }}
-                      >
-                        LinkedIn
-                      </a>
-                    )}
-                    <button style={{
-                      flex: 1,
-                      padding: '0.75rem 1rem',
-                      backgroundColor: '#111827',
-                      color: 'white',
-                      fontWeight: '500',
-                      borderRadius: '0.75rem',
-                      border: 'none',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    }}
-                    onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#1f2937'}
-                    onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#111827'}
-                    >
-                      Connect
-                    </button>
-                  </div>
-                </div>
-              </motion.div>
+                alumni={alumniItem}
+                index={index}
+              />
             ))}
           </div>
         )}

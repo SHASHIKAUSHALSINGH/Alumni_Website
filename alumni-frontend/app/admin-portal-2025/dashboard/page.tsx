@@ -94,11 +94,12 @@ export default function AdminDashboard() {
     try {
       const [statsRes, allAlumniRes] = await Promise.all([
         adminApi.getStats(token),
-        adminApi.getAll(token)
+        adminApi.getAll(token, { limit: 'all' })
       ]);
       setStats(statsRes.data);
-      setAllAlumni(allAlumniRes.data);
-      setFilteredAlumni(allAlumniRes.data.filter((a: Alumni) => a.status === 'pending'));
+      const list = allAlumniRes.data || [];
+      setAllAlumni(list);
+      setFilteredAlumni(list.filter((a: Alumni) => a.status === 'pending'));
     } catch (error) {
       console.error('Error fetching data:', error);
       localStorage.removeItem('adminToken');
@@ -148,7 +149,7 @@ export default function AdminDashboard() {
         setStats({
           ...stats,
           totalApproved: stats.totalApproved + 1,
-          totalPending: stats.totalPending - 1
+          totalPending: Math.max(0, stats.totalPending - 1)
         });
       }
     } catch (error) {
@@ -180,7 +181,7 @@ export default function AdminDashboard() {
         setStats({
           ...stats,
           totalRejected: stats.totalRejected + 1,
-          totalPending: stats.totalPending - 1
+          totalPending: Math.max(0, stats.totalPending - 1)
         });
       }
       setRejectModal({ show: false, alumniId: '', name: '' });
@@ -231,10 +232,10 @@ export default function AdminDashboard() {
       setFilteredAlumni(prev => prev.filter(a => a._id !== deleteModal.alumniId));
 
       if (stats && deletedAlumni) {
-        const newStats = { ...stats, total: stats.total - 1 };
-        if (deletedAlumni.status === 'approved') newStats.totalApproved -= 1;
-        if (deletedAlumni.status === 'pending') newStats.totalPending -= 1;
-        if (deletedAlumni.status === 'rejected') newStats.totalRejected -= 1;
+        const newStats = { ...stats, total: Math.max(0, stats.total - 1) };
+        if (deletedAlumni.status === 'approved') newStats.totalApproved = Math.max(0, newStats.totalApproved - 1);
+        if (deletedAlumni.status === 'pending') newStats.totalPending = Math.max(0, newStats.totalPending - 1);
+        if (deletedAlumni.status === 'rejected') newStats.totalRejected = Math.max(0, newStats.totalRejected - 1);
         setStats(newStats);
       }
       setDeleteModal({ show: false, alumniId: '', name: '' });
@@ -479,9 +480,11 @@ export default function AdminDashboard() {
                       <td style={{ padding: '0.85rem 1rem', color: '#94a3b8', fontSize: '0.8rem' }}>{alumni.department}</td>
                       <td style={{ padding: '0.85rem 1rem' }}>{getStatusBadge(alumni.status)}</td>
                       <td style={{ padding: '0.85rem 1rem', color: '#94a3b8', fontSize: '0.8rem' }}>
-                        {new Date(alumni.submittedAt).toLocaleDateString('en-IN', {
-                          day: '2-digit', month: 'short', year: 'numeric'
-                        })}
+                        {alumni.submittedAt || (alumni as any).createdAt
+                          ? new Date(alumni.submittedAt || (alumni as any).createdAt).toLocaleDateString('en-IN', {
+                              day: '2-digit', month: 'short', year: 'numeric'
+                            })
+                          : 'N/A'}
                       </td>
                       <td style={{ padding: '0.85rem 1rem' }}>
                         <div style={{ display: 'flex', gap: '0.35rem', justifyContent: 'center' }}>

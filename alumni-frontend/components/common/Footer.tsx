@@ -2,27 +2,28 @@
 
 import Link from 'next/link';
 import { GraduationCap, Facebook, Twitter, Linkedin, Instagram } from 'lucide-react';
+import { t } from '@/lib/i18n';
 
 export default function Footer() {
   const quickLinks = [
-    { name: 'Alumni Directory', href: '/directory' },
-    { name: 'Events', href: '/events' },
-    { name: 'Achievements', href: '/achievements' },
-    { name: 'Register', href: '/register' },
+    { name: t('footer.links.directory'), href: '/directory' },
+    { name: t('footer.links.events'), href: '/events' },
+    { name: t('footer.links.achievements'), href: '/achievements' },
+    { name: t('footer.links.register'), href: '/register' },
   ];
 
   const supportLinks = [
-    { name: 'Mentorship', href: '/mentorship' },
-    { name: 'Donate', href: '/donate' },
-    { name: 'News & Updates', href: '/news' },
-    { name: 'Contact Us', href: '/contact' },
+    { name: t('footer.links.mentorship'), href: '/mentorship' },
+    { name: t('footer.links.donate'), href: '/donate' },
+    { name: t('footer.links.news'), href: '/news' },
+    { name: t('footer.links.contact'), href: '/contact' },
   ];
 
   const socialLinks = [
-    { icon: Facebook, href: '#', label: 'Facebook' },
-    { icon: Twitter, href: '#', label: 'Twitter' },
-    { icon: Linkedin, href: '#', label: 'LinkedIn' },
-    { icon: Instagram, href: '#', label: 'Instagram' },
+    { icon: Facebook, href: '#', label: t('footer.social.facebook') },
+    { icon: Twitter, href: '#', label: t('footer.social.twitter') },
+    { icon: Linkedin, href: '#', label: t('footer.social.linkedin') },
+    { icon: Instagram, href: '#', label: t('footer.social.instagram') },
   ];
 
   return (
@@ -44,17 +45,16 @@ export default function Footer() {
               }}>
                 <GraduationCap style={{ width: '24px', height: '24px', color: 'white' }} />
               </div>
-              <span style={{ fontSize: '1.25rem', fontWeight: '600' }}>Alumni Network</span>
+              <span style={{ fontSize: '1.25rem', fontWeight: '600' }}>{t('app.title')}</span>
             </div>
-            <p style={{ color: '#9ca3af', fontSize: '0.875rem', lineHeight: '1.6' }}>
-              Connecting generations of excellence.<br />
-              Building a stronger community together.
+            <p style={{ color: '#9ca3af', fontSize: '0.875rem', lineHeight: '1.6', whiteSpace: 'pre-line' }}>
+              {t('footer.brandDescription')}
             </p>
           </div>
 
           {/* Quick Links */}
           <div>
-            <h3 style={{ fontSize: '1rem', fontWeight: '600', marginBottom: '1rem' }}>Quick Links</h3>
+            <h3 style={{ fontSize: '1rem', fontWeight: '600', marginBottom: '1rem' }}>{t('footer.quickLinks')}</h3>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
               {quickLinks.map((link) => (
                 <li key={link.name} style={{ marginBottom: '0.5rem' }}>
@@ -78,7 +78,7 @@ export default function Footer() {
 
           {/* Support */}
           <div>
-            <h3 style={{ fontSize: '1rem', fontWeight: '600', marginBottom: '1rem' }}>Support</h3>
+            <h3 style={{ fontSize: '1rem', fontWeight: '600', marginBottom: '1rem' }}>{t('footer.support')}</h3>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
               {supportLinks.map((link) => (
                 <li key={link.name} style={{ marginBottom: '0.5rem' }}>
@@ -102,7 +102,7 @@ export default function Footer() {
 
           {/* Connect With Us */}
           <div>
-            <h3 style={{ fontSize: '1rem', fontWeight: '600', marginBottom: '1rem' }}>Connect With Us</h3>
+            <h3 style={{ fontSize: '1rem', fontWeight: '600', marginBottom: '1rem' }}>{t('footer.connectWithUs')}</h3>
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               {socialLinks.map((social) => (
                 <a
@@ -138,7 +138,7 @@ export default function Footer() {
           color: '#9ca3af',
           fontSize: '0.875rem'
         }}>
-          © {new Date().getFullYear()} Alumni Network. All rights reserved.
+          {t('app.copyright', { year: new Date().getFullYear() })}
         </div>
       </div>
     </footer>

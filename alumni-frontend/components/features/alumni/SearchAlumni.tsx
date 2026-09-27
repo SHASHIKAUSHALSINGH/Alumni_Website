@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Search, ChevronLeft, ChevronRight, Filter, MapPin, Briefcase, Building2, GraduationCap, Loader2 } from 'lucide-react';
 import { alumniApi } from '@/lib/api';
+import { t } from '@/lib/i18n';
+import AlumniCard from '@/components/common/AlumniCard';
 
 // Alumni interface matching API response
 interface Alumni {
@@ -154,10 +156,10 @@ export default function SearchAlumni() {
         textAlign: 'center'
       }}>
         <h1 style={{ fontSize: '2.5rem', fontWeight: 'bold', color: 'white', marginBottom: '0.5rem' }}>
-          Alumni Directory
+          {t('search.title')}
         </h1>
         <p style={{ fontSize: '1.125rem', color: 'rgba(255,255,255,0.9)' }}>
-          Search and connect with {pagination.total}+ alumni from around the world
+          {t('search.subtitle')}
         </p>
       </div>
 
@@ -189,7 +191,7 @@ export default function SearchAlumni() {
               }} />
               <input
                 type="text"
-                placeholder="Search by name, company, role, or location..."
+                placeholder={t('search.inputPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 style={{ 
@@ -333,145 +335,15 @@ export default function SearchAlumni() {
           </div>
         )}
 
-        {/* Alumni Grid - 3 cards per row */}
+        {/* Alumni Grid - Responsive cards per row */}
         {!isLoading && !error && alumni.length > 0 && (
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(3, 1fr)', 
-            gap: '1.5rem',
-            marginBottom: '2rem'
-          }}>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
             {alumni.map((alumniItem, index) => (
-              <motion.div
+              <AlumniCard
                 key={alumniItem._id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: index * 0.02 }}
-                style={{ 
-                  backgroundColor: 'white', 
-                  borderRadius: '0.75rem', 
-                  padding: '1.5rem',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-                  border: '1px solid #e5e7eb',
-                  transition: 'all 0.2s'
-                }}
-              >
-                {/* Photo and Name */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
-                  {alumniItem.photo ? (
-                    <img 
-                      src={alumniItem.photo} 
-                      alt={alumniItem.name}
-                      style={{ 
-                        width: '48px', 
-                        height: '48px', 
-                        borderRadius: '50%', 
-                        objectFit: 'cover',
-                        border: '2px solid #e5e7eb'
-                      }}
-                    />
-                  ) : (
-                    <div style={{
-                      width: '48px',
-                      height: '48px',
-                      borderRadius: '50%',
-                      backgroundColor: '#3b82f6',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'white',
-                      fontWeight: '600',
-                      fontSize: '1.125rem'
-                    }}>
-                      {alumniItem.name.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <div>
-                    <h3 style={{ fontSize: '1.125rem', fontWeight: '600', color: '#111827', marginBottom: '0.125rem' }}>
-                      {alumniItem.name}
-                    </h3>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-                      <GraduationCap style={{ width: '0.875rem', height: '0.875rem', color: '#9ca3af' }} />
-                      <span style={{ fontSize: '0.875rem', color: '#6b7280' }}>Batch of {alumniItem.batch}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Department */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                  <Building2 style={{ width: '1rem', height: '1rem', color: '#9ca3af' }} />
-                  <span style={{ fontSize: '0.875rem', color: '#374151' }}>{alumniItem.department}</span>
-                </div>
-
-                {/* Role and Company */}
-                {(alumniItem.role || alumniItem.company) && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                    <Briefcase style={{ width: '1rem', height: '1rem', color: '#9ca3af' }} />
-                    <span style={{ fontSize: '0.875rem', color: '#374151' }}>
-                      {alumniItem.role || 'N/A'} {alumniItem.company && <span style={{ color: '#3b82f6' }}>at {alumniItem.company}</span>}
-                    </span>
-                  </div>
-                )}
-
-                {/* Location */}
-                {alumniItem.location && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
-                    <MapPin style={{ width: '1rem', height: '1rem', color: '#9ca3af' }} />
-                    <span style={{ fontSize: '0.875rem', color: '#374151' }}>{alumniItem.location}</span>
-                  </div>
-                )}
-
-                {/* Connect Button */}
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  {alumniItem.linkedin && (
-                    <a
-                      href={alumniItem.linkedin}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        flex: 1,
-                        padding: '0.625rem 1rem',
-                        backgroundColor: '#0077b5',
-                        color: 'white',
-                        fontSize: '0.875rem',
-                        fontWeight: '500',
-                        border: 'none',
-                        borderRadius: '0.5rem',
-                        cursor: 'pointer',
-                        textAlign: 'center',
-                        textDecoration: 'none',
-                        transition: 'all 0.2s'
-                      }}
-                    >
-                      LinkedIn
-                    </a>
-                  )}
-                  <button
-                    style={{
-                      flex: 1,
-                      padding: '0.625rem 1rem',
-                      backgroundColor: 'transparent',
-                      color: '#374151',
-                      fontSize: '0.875rem',
-                      fontWeight: '500',
-                      border: '1px solid #e5e7eb',
-                      borderRadius: '0.5rem',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    }}
-                    onMouseOver={(e) => {
-                      e.currentTarget.style.backgroundColor = '#f3f4f6';
-                      e.currentTarget.style.borderColor = '#d1d5db';
-                    }}
-                    onMouseOut={(e) => {
-                      e.currentTarget.style.backgroundColor = 'transparent';
-                      e.currentTarget.style.borderColor = '#e5e7eb';
-                    }}
-                  >
-                    Connect
-                  </button>
-                </div>
-              </motion.div>
+                alumni={alumniItem}
+                index={index}
+              />
             ))}
           </div>
         )}

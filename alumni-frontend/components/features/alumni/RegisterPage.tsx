@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { CheckCircle2, User, GraduationCap, Briefcase, Loader2 } from 'lucide-react';
+import { CheckCircle2, User, GraduationCap, Briefcase, Loader2, Camera, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { alumniApi } from '@/lib/api';
+import { t } from '@/lib/i18n';
 
 type FormData = {
   firstName: string;
@@ -40,10 +41,36 @@ export default function RegisterPage() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+
   const { register, handleSubmit, formState: { errors }, trigger, getValues } = useForm<FormData>({
     shouldUnregister: false, // Keep values when fields are unmounted (for multi-step form)
     mode: 'onChange', // Validate on every change to keep state in sync
   });
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Photo size should be less than 5MB');
+      return;
+    }
+
+    setError(null);
+    setPhotoFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setPhotoPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removePhoto = () => {
+    setPhotoFile(null);
+    setPhotoPreview(null);
+  };
 
   const nextStep = async () => {
     // Validate current step fields before proceeding
@@ -65,7 +92,7 @@ export default function RegisterPage() {
     setIsLoading(true);
     setError(null);
    
-try {
+    try {
       // Create FormData for API submission
       const formData = new FormData();
       formData.append('firstName', data.firstName);
@@ -79,6 +106,10 @@ try {
       formData.append('location', data.location || '');
       formData.append('linkedin', data.linkedin || '');
       formData.append('bio', data.bio || '');
+
+      if (photoFile) {
+        formData.append('photo', photoFile);
+      }
       
       await alumniApi.submit(formData);
       setIsSubmitted(true);
@@ -182,10 +213,10 @@ try {
             color: '#111827', 
             marginBottom: '0.5rem' 
           }}>
-            Join Our Alumni Network
+            {t('register.title')}
           </h1>
           <p style={{ color: '#6b7280', fontSize: '1rem' }}>
-            Connect with fellow alumni and stay updated with campus events
+            {t('register.subtitle')}
           </p>
         </div>
 
@@ -293,6 +324,89 @@ try {
                     <h2 style={{ fontSize: '1.25rem', fontWeight: '600', color: '#111827' }}>
                       Personal Information
                     </h2>
+                  </div>
+
+                  {/* Profile Picture Upload */}
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '1.75rem' }}>
+                    <div style={{ position: 'relative', width: '100px', height: '100px', marginBottom: '0.5rem' }}>
+                      <div style={{
+                        width: '100px',
+                        height: '100px',
+                        borderRadius: '50%',
+                        backgroundColor: '#f3f4f6',
+                        border: '2px dashed #3b82f6',
+                        overflow: 'hidden',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        position: 'relative'
+                      }}>
+                        {photoPreview ? (
+                          <img
+                            src={photoPreview}
+                            alt="Profile Preview"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        ) : (
+                          <User style={{ width: '48px', height: '48px', color: '#9ca3af' }} />
+                        )}
+                      </div>
+                      
+                      <label
+                        htmlFor="photo-upload"
+                        style={{
+                          position: 'absolute',
+                          bottom: '0',
+                          right: '0',
+                          backgroundColor: '#3b82f6',
+                          color: 'white',
+                          borderRadius: '50%',
+                          width: '32px',
+                          height: '32px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
+                          transition: 'background-color 0.2s'
+                        }}
+                        title="Upload profile photo"
+                      >
+                        <Camera style={{ width: '16px', height: '16px' }} />
+                      </label>
+                      
+                      <input
+                        id="photo-upload"
+                        type="file"
+                        accept="image/png, image/jpeg, image/jpg, image/webp"
+                        onChange={handlePhotoChange}
+                        style={{ display: 'none' }}
+                      />
+                    </div>
+                    
+                    <span style={{ fontSize: '0.875rem', color: '#4b5563', fontWeight: '500' }}>
+                      Profile Photo <span style={{ fontSize: '0.75rem', color: '#9ca3af', fontWeight: '400' }}>(Optional, Max 5MB)</span>
+                    </span>
+
+                    {photoPreview && (
+                      <button
+                        type="button"
+                        onClick={removePhoto}
+                        style={{
+                          marginTop: '0.35rem',
+                          fontSize: '0.75rem',
+                          color: '#ef4444',
+                          background: 'none',
+                          border: 'none',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.25rem'
+                        }}
+                      >
+                        <X style={{ width: '12px', height: '12px' }} /> Remove Photo
+                      </button>
+                    )}
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>

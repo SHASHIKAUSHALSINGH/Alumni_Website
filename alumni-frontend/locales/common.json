@@ -1,0 +1,176 @@
+{
+  "app": {
+    "title": "Alumni Network",
+    "tagline": "Connecting generations of excellence. Building a stronger community together.",
+    "joinNow": "Join Now",
+    "search": "Search",
+    "loading": "Loading...",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "close": "Close",
+    "copyright": "© {{year}} Alumni Network. All rights reserved."
+  },
+  "nav": {
+    "home": "Home",
+    "alumni": "Alumni",
+    "directory": "Alumni Directory",
+    "institution": "About Institution",
+    "register": "Register",
+    "admin": "Admin Portal"
+  },
+  "footer": {
+    "brandDescription": "Connecting generations of excellence.\nBuilding a stronger community together.",
+    "quickLinks": "Quick Links",
+    "support": "Support",
+    "connectWithUs": "Connect With Us",
+    "links": {
+      "directory": "Alumni Directory",
+      "events": "Events",
+      "achievements": "Achievements",
+      "register": "Register",
+      "mentorship": "Mentorship",
+      "donate": "Donate",
+      "news": "News & Updates",
+      "contact": "Contact Us"
+    },
+    "social": {
+      "facebook": "Facebook",
+      "twitter": "Twitter",
+      "linkedin": "LinkedIn",
+      "instagram": "Instagram"
+    }
+  },
+  "home": {
+    "hero": {
+      "title": "Welcome to Our Alumni Network",
+      "subtitle": "Connecting generations of excellence. Join thousands of alumni making a difference worldwide.",
+      "btnJoin": "Join the Network",
+      "btnSearch": "Find Alumni"
+    },
+    "stats": {
+      "alumniConnected": "Alumni Connected",
+      "countries": "Countries",
+      "companies": "Companies"
+    },
+    "features": {
+      "title": "Why Join Our Network?",
+      "subtitle": "Discover the benefits of staying connected with your alma mater and fellow alumni.",
+      "networking": {
+        "title": "Global Network",
+        "description": "Connect with alumni across industries, regions, and generations worldwide."
+      },
+      "mentorship": {
+        "title": "Mentorship & Guidance",
+        "description": "Give back or seek mentorship to accelerate professional growth."
+      },
+      "events": {
+        "title": "Exclusive Events",
+        "description": "Attend reunions, webinars, and networking events throughout the year."
+      }
+    },
+    "featured": {
+      "title": "Featured Alumni",
+      "subtitle": "Celebrating the achievements and contributions of our distinguished graduates.",
+      "viewAll": "View All Achievements"
+    },
+    "events": {
+      "title": "Upcoming Events",
+      "viewAll": "View All Events"
+    },
+    "mentorship": {
+      "title": "Mentorship Program",
+      "description": "Connect with experienced alumni or mentor aspiring students. Share your knowledge and experience.",
+      "getStarted": "Get Started"
+    },
+    "donate": {
+      "title": "Support Your Alma Mater",
+      "description": "Your contributions help fund scholarships, infrastructure, and student programs.",
+      "donateNow": "Donate Now"
+    },
+    "cta": {
+      "title": "Ready to Reconnect?",
+      "subtitle": "Join our growing community and stay updated with campus news, events, and alumni stories.",
+      "btnRegister": "Register Today",
+      "notRegistered": "Not Yet Registered?",
+      "notRegisteredSubtitle": "Join our growing network of alumni and stay connected with your college community.",
+      "registerNow": "Register Now"
+    }
+  },
+  "alumni": {
+    "directoryTitle": "Alumni Directory",
+    "directorySubtitle": "Search and connect with fellow graduates from around the globe.",
+    "searchPlaceholder": "Search by name, company, or degree...",
+    "filters": {
+      "allBatches": "All Batches",
+      "allDegrees": "All Degrees",
+      "allCompanies": "All Companies",
+      "batch": "Batch",
+      "degree": "Degree",
+      "company": "Company",
+      "location": "Location"
+    },
+    "card": {
+      "batch": "Batch of",
+      "viewProfile": "View Profile",
+      "connect": "Connect"
+    },
+    "emptyState": "No alumni found matching your search criteria."
+  },
+  "search": {
+    "title": "Search Alumni",
+    "subtitle": "Find alumni by name, graduation year, degree, location, or industry.",
+    "inputPlaceholder": "Enter name, role, company or location...",
+    "resultsCount": "Found {{count}} alumni",
+    "noResults": "No results match your criteria. Try adjusting your filters."
+  },
+  "register": {
+    "title": "Alumni Registration",
+    "subtitle": "Join our official network to connect with peers and access alumni benefits.",
+    "steps": {
+      "personal": "Personal Info",
+      "academic": "Academic Info",
+      "professional": "Professional Info"
+    },
+    "form": {
+      "fullName": "Full Name",
+      "email": "Email Address",
+      "phone": "Phone Number",
+      "degree": "Degree",
+      "passingYear": "Passing Year",
+      "rollNumber": "Roll / Registration Number",
+      "currentCompany": "Current Company",
+      "designation": "Designation",
+      "location": "Location / City",
+      "linkedin": "LinkedIn Profile URL",
+      "bio": "Short Bio"
+    },
+    "buttons": {
+      "next": "Next Step",
+      "back": "Back",
+      "submit": "Submit Registration"
+    },
+    "success": "Registration submitted successfully! You will receive confirmation once verified."
+  },
+  "institution": {
+    "title": "About Our Institution",
+    "subtitle": "Fostering innovation, leadership, and lifelong learning for over decades.",
+    "vision": "Our Vision",
+    "mission": "Our Mission",
+    "leadership": "Institution Leadership"
+  },
+  "admin": {
+    "portal": "Admin Portal",
+    "dashboard": "Dashboard",
+    "analytics": "Analytics",
+    "bulkImport": "Bulk Import",
+    "alumniList": "Alumni Management",
+    "totalAlumni": "Total Alumni",
+    "pendingVerifications": "Pending Verifications",
+    "verifiedAlumni": "Verified Alumni",
+    "actions": "Actions",
+    "approve": "Approve",
+    "reject": "Reject",
+    "delete": "Delete"
+  }
+}

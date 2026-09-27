@@ -13,11 +13,12 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { t } from '@/lib/i18n';
 
 const navItems = [
-  { label: 'Dashboard', href: '/admin-portal-2025/dashboard', icon: LayoutDashboard },
-  { label: 'Bulk Import', href: '/admin-portal-2025/bulk-import', icon: Upload },
-  { label: 'Analytics', href: '/admin-portal-2025/analytics', icon: BarChart3 },
+  { label: t('admin.dashboard'), href: '/admin-portal-2025/dashboard', icon: LayoutDashboard },
+  { label: t('admin.bulkImport'), href: '/admin-portal-2025/bulk-import', icon: Upload },
+  { label: t('admin.analytics'), href: '/admin-portal-2025/analytics', icon: BarChart3 },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -433,7 +434,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {children}
       </motion.main>
 
-      <style jsx global>{`
+      <style>{`
         @keyframes spin {
           from { transform: rotate(0deg); }
           to { transform: rotate(360deg); }

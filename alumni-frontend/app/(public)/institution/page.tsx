@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { MapPin, Phone, Mail, Globe, Clock, Award, Users, BookOpen, Building2, GraduationCap } from 'lucide-react';
 import Link from 'next/link';
+import { t } from '@/lib/i18n';
 
 export default function InstitutionPage() {
   return (
@@ -329,10 +330,10 @@ export default function InstitutionPage() {
           }}
         >
           <h2 style={{ fontSize: '1.75rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-            Join Our Alumni Network
+            {t('home.cta.notRegistered')}
           </h2>
           <p style={{ fontSize: '1.125rem', color: 'rgba(255,255,255,0.9)', marginBottom: '2rem', maxWidth: '32rem', margin: '0 auto 2rem' }}>
-            Connect with fellow alumni, share your achievements, and stay updated with the latest from your alma mater.
+            {t('home.cta.notRegisteredSubtitle')}
           </p>
           <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
             <Link
@@ -347,7 +348,7 @@ export default function InstitutionPage() {
                 transition: 'all 0.2s'
               }}
             >
-              Register Now
+              {t('home.cta.registerNow')}
             </Link>
             <Link
               href="/search"
@@ -362,7 +363,7 @@ export default function InstitutionPage() {
                 transition: 'all 0.2s'
               }}
             >
-              Browse Directory
+              {t('alumni.directoryTitle')}
             </Link>
           </div>
         </motion.div>

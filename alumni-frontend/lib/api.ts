@@ -97,7 +97,8 @@ export const adminApi = {
 
   // Get all alumni (admin view)
   getAll: async (token: string, params: Record<string, string> = {}) => {
-    const queryParams = new URLSearchParams(params);
+    const query = { limit: 'all', ...params };
+    const queryParams = new URLSearchParams(query);
     const response = await fetch(`${API_BASE}/admin/all?${queryParams}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -144,6 +145,18 @@ export const adminApi = {
     const response = await fetch(`${API_BASE}/admin/${id}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
+    });
+    return handleResponse(response);
+  },
+
+  // Bulk upload alumni from Excel/CSV file
+  bulkUpload: async (file: File, token: string) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await fetch(`${API_BASE}/admin/bulk-upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData,
     });
     return handleResponse(response);
   },

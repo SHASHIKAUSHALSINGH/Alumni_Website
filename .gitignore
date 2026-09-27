@@ -52,3 +52,6 @@ alumni-backend/.env
 # Database (for future)
 database/*.db
 database/*.sqlite
+.agent/AGENTS.md
+.agent/
+.cursor

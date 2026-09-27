@@ -7,6 +7,7 @@ interface ImageWithFallbackProps {
   alt: string;
   className?: string;
   fallbackSrc?: string;
+  style?: React.CSSProperties;
 }
 
 export function ImageWithFallback({
@@ -14,6 +15,7 @@ export function ImageWithFallback({
   alt,
   className = '',
   fallbackSrc = 'https://via.placeholder.com/400x400/e5e7eb/9ca3af?text=Photo',
+  style,
 }: ImageWithFallbackProps) {
   const [imgSrc, setImgSrc] = useState(src);
   const [hasError, setHasError] = useState(false);
@@ -23,9 +25,7 @@ export function ImageWithFallback({
       src={imgSrc}
       alt={alt}
       className={className}
-      style={{
-        backgroundColor: '#e5e7eb',
-      }}
+      style={style}
       onError={() => {
         if (!hasError) {
           setHasError(true);
