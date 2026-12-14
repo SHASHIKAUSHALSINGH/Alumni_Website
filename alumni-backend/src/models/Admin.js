@@ -1,6 +1,25 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
+const ADMIN_ROLES = {
+  SUPER_ADMIN: 'SUPER_ADMIN',
+  INSTITUTION_ADMIN: 'INSTITUTION_ADMIN',
+  CONTENT_EDITOR: 'CONTENT_EDITOR'
+};
+
+const normalizeAdminRole = (role, assignedInstitutionIds = []) => {
+  const upper = String(role || '').trim().toUpperCase();
+  if (upper === 'SUPER_ADMIN') return ADMIN_ROLES.SUPER_ADMIN;
+  if (upper === 'INSTITUTION_ADMIN') return ADMIN_ROLES.INSTITUTION_ADMIN;
+  if (upper === 'CONTENT_EDITOR') return ADMIN_ROLES.CONTENT_EDITOR;
+  if (upper === 'ADMIN') {
+    return Array.isArray(assignedInstitutionIds) && assignedInstitutionIds.length > 0
+      ? ADMIN_ROLES.INSTITUTION_ADMIN
+      : ADMIN_ROLES.SUPER_ADMIN;
+  }
+  return ADMIN_ROLES.SUPER_ADMIN;
+};
+
 const adminSchema = new mongoose.Schema({
   username: {
     type: String,
@@ -22,12 +41,20 @@ const adminSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Password is required'],
     minlength: [6, 'Password must be at least 6 characters'],
-    select: false // Don't include password in queries by default
+    select: false
   },
   role: {
     type: String,
-    enum: ['super_admin', 'admin'],
-    default: 'admin'
+    enum: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'CONTENT_EDITOR', 'super_admin', 'admin'],
+    default: 'INSTITUTION_ADMIN'
+  },
+  assignedInstitutionIds: {
+    type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Institution' }],
+    default: []
+  },
+  isActive: {
+    type: Boolean,
+    default: true
   },
   lastLogin: {
     type: Date
@@ -36,19 +63,18 @@ const adminSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Hash password before saving
-adminSchema.pre('save', async function() {
+adminSchema.pre('save', async function () {
   if (!this.isModified('password')) return;
-  
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
 });
 
-// Compare password method
-adminSchema.methods.comparePassword = async function(candidatePassword) {
-  return await bcrypt.compare(candidatePassword, this.password);
+adminSchema.methods.comparePassword = async function (candidatePassword) {
+  return bcrypt.compare(candidatePassword, this.password);
 };
 
 const Admin = mongoose.model('Admin', adminSchema);
 
 module.exports = Admin;
+module.exports.ADMIN_ROLES = ADMIN_ROLES;
+module.exports.normalizeAdminRole = normalizeAdminRole;

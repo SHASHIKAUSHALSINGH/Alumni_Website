@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "jest --runInBand",
+    "migrate:dry-run": "node src/scripts/migrate-phase1.js --dry-run"
   },
   "keywords": [
     "alumni",
@@ -30,5 +31,10 @@
     "morgan": "^1.10.1",
     "multer": "^2.0.2",
     "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "mongodb-memory-server": "^12.0.0",
+    "supertest": "^7.3.2"
   }
 }

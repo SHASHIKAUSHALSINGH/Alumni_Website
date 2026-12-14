@@ -31,6 +31,8 @@ npm start
 ## API Endpoints
 
 ### Public
+- `GET /api/health` - Express process liveness check (`200`)
+- `GET /api/ready` - MongoDB connection readiness probe (`200` when ready, `503` when unavailable; `no-store`)
 - `GET /api/alumni` - List approved alumni
 - `GET /api/alumni/search?q=query` - Search alumni
 - `GET /api/alumni/stats` - Public statistics
@@ -50,3 +52,12 @@ npm start
 ## Default Admin
 - Username: `admin`
 - Password: `Admin@123`
+
+## Monitoring & Weekly Readiness Check
+
+A scheduled GitHub Actions workflow (`.github/workflows/mongodb-readiness-check.yml`) checks `GET /api/ready` every week with retries tuned for Render Free cold starts (~2.5 minutes max window). No `MONGODB_URI` or Atlas credentials are stored in GitHub Actions.
+
+1. **Set repository variable**: Go to **GitHub Repository → Settings → Secrets and variables → Actions → Variables** and create `BACKEND_BASE_URL` (for example, `https://your-backend.onrender.com`).
+2. **Run manually**: Go to **Actions → MongoDB Readiness Check → Run workflow** to verify connectivity at any time.
+3. **Enable failure notifications**: Under **GitHub Settings → Notifications → Actions**, enable notifications (or choose **Send notifications for failed workflows only**) so failed checks alert you by email.
+4. **Atlas Free (M0) pause note**: This weekly ping acts as preventive database activity and failure monitoring. If MongoDB Atlas Free has already paused `Cluster0` after extended inactivity, log into **MongoDB Atlas** and click **Resume** manually.
