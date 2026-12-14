@@ -1,30 +1,66 @@
 "use client";
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { GraduationCap, Facebook, Twitter, Linkedin, Instagram } from 'lucide-react';
+import { GraduationCap, Facebook, Twitter, Linkedin, Instagram, Youtube } from 'lucide-react';
+import { settingsApi } from '@/lib/api';
 import { t } from '@/lib/i18n';
+import type { SocialLinks } from '@/types';
+
+function isSafeHttpsUrl(url?: string): url is string {
+  if (!url || typeof url !== 'string') return false;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:' && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
 
 export default function Footer() {
   const quickLinks = [
-    { name: t('footer.links.directory'), href: '/directory' },
-    { name: t('footer.links.events'), href: '/events' },
-    { name: t('footer.links.achievements'), href: '/achievements' },
-    { name: t('footer.links.register'), href: '/register' },
+    { name: t('footer.links.directory') || 'Alumni Directory', href: '/search' },
+    { name: 'Success Stories', href: '/success-stories' },
+    { name: 'Jobs & Internships', href: '/opportunities' },
+    { name: 'Events', href: '/events' },
+    { name: t('footer.links.register') || 'Register', href: '/register' },
   ];
 
   const supportLinks = [
-    { name: t('footer.links.mentorship'), href: '/mentorship' },
-    { name: t('footer.links.donate'), href: '/donate' },
-    { name: t('footer.links.news'), href: '/news' },
-    { name: t('footer.links.contact'), href: '/contact' },
+    { name: 'Mentorship', href: '/mentorship' },
+    { name: 'Institutions', href: '/institution' },
+    { name: t('footer.links.contact') || 'Contact Us', href: '/contact' },
+    { name: 'Privacy Policy', href: '/privacy-policy' },
+    { name: 'Terms of Use', href: '/terms' },
   ];
 
+  const [configuredSocials, setConfiguredSocials] = useState<SocialLinks>({});
+
+  useEffect(() => {
+    const controller = new AbortController();
+    settingsApi
+      .getPublic(controller.signal)
+      .then((res) => {
+        if (res?.data?.socialLinks) {
+          setConfiguredSocials(res.data.socialLinks);
+        }
+      })
+      .catch(() => {
+        // Hide social icons gracefully when settings are unavailable
+      });
+
+    return () => controller.abort();
+  }, []);
+
   const socialLinks = [
-    { icon: Facebook, href: '#', label: t('footer.social.facebook') },
-    { icon: Twitter, href: '#', label: t('footer.social.twitter') },
-    { icon: Linkedin, href: '#', label: t('footer.social.linkedin') },
-    { icon: Instagram, href: '#', label: t('footer.social.instagram') },
-  ];
+    { icon: Facebook, href: configuredSocials.facebook, label: t('footer.social.facebook') || 'Facebook' },
+    { icon: Twitter, href: configuredSocials.twitter, label: t('footer.social.twitter') || 'Twitter' },
+    { icon: Linkedin, href: configuredSocials.linkedin, label: t('footer.social.linkedin') || 'LinkedIn' },
+    { icon: Instagram, href: configuredSocials.instagram, label: t('footer.social.instagram') || 'Instagram' },
+    { icon: Youtube, href: configuredSocials.youtube, label: 'YouTube' },
+  ].filter((item): item is { icon: typeof Facebook; href: string; label: string } =>
+    isSafeHttpsUrl(item.href)
+  );
 
   return (
     <footer style={{ backgroundColor: '#1f2937', color: 'white' }}>
@@ -100,34 +136,38 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Connect With Us */}
-          <div>
-            <h3 style={{ fontSize: '1rem', fontWeight: '600', marginBottom: '1rem' }}>{t('footer.connectWithUs')}</h3>
-            <div style={{ display: 'flex', gap: '0.75rem' }}>
-              {socialLinks.map((social) => (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  aria-label={social.label}
-                  style={{
-                    width: '2.5rem',
-                    height: '2.5rem',
-                    backgroundColor: '#374151',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: 'white',
-                    transition: 'background-color 0.2s'
-                  }}
-                  onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#4b5563'}
-                  onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#374151'}
-                >
-                  <social.icon style={{ width: '1.125rem', height: '1.125rem' }} />
-                </a>
-              ))}
+          {/* Connect With Us — shown only when valid external social URLs are configured */}
+          {socialLinks.length > 0 && (
+            <div>
+              <h3 style={{ fontSize: '1rem', fontWeight: '600', marginBottom: '1rem' }}>{t('footer.connectWithUs')}</h3>
+              <div style={{ display: 'flex', gap: '0.75rem' }}>
+                {socialLinks.map((social) => (
+                  <a
+                    key={social.label}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={social.label}
+                    style={{
+                      width: '2.5rem',
+                      height: '2.5rem',
+                      backgroundColor: '#374151',
+                      borderRadius: '50%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'white',
+                      transition: 'background-color 0.2s'
+                    }}
+                    onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#4b5563'; }}
+                    onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#374151'; }}
+                  >
+                    <social.icon style={{ width: '1.125rem', height: '1.125rem' }} />
+                  </a>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Copyright */}

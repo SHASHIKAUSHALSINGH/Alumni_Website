@@ -1,47 +1,105 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
+  Users,
+  CheckSquare,
   Upload,
   BarChart3,
+  Building2,
+  Star,
+  Award,
+  Briefcase,
+  Calendar,
+  Megaphone,
+  UserCheck,
+  MessageSquare,
+  UserCog,
+  FileClock,
+  Settings,
   LogOut,
   Menu,
   X,
   Shield,
-  ChevronRight
+  ChevronRight,
+  type LucideIcon,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { t } from '@/lib/i18n';
+import type { AdminRole } from '@/types';
 
-const navItems = [
-  { label: t('admin.dashboard'), href: '/admin-portal-2025/dashboard', icon: LayoutDashboard },
-  { label: t('admin.bulkImport'), href: '/admin-portal-2025/bulk-import', icon: Upload },
-  { label: t('admin.analytics'), href: '/admin-portal-2025/analytics', icon: BarChart3 },
+interface NavItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  roles: AdminRole[];
+}
+
+const ALL_NAV_ITEMS: NavItem[] = [
+  { label: t('admin.dashboard'), href: '/admin-portal-2025/dashboard', icon: LayoutDashboard, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'CONTENT_EDITOR'] },
+  { label: 'Alumni', href: '/admin-portal-2025/alumni', icon: Users, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
+  { label: 'Approvals', href: '/admin-portal-2025/approvals', icon: CheckSquare, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
+  { label: t('admin.bulkImport'), href: '/admin-portal-2025/bulk-import', icon: Upload, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
+  { label: t('admin.analytics'), href: '/admin-portal-2025/analytics', icon: BarChart3, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
+  { label: 'Institutions', href: '/admin-portal-2025/institutions', icon: Building2, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
+  { label: 'Featured Alumni', href: '/admin-portal-2025/featured-alumni', icon: Star, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'CONTENT_EDITOR'] },
+  { label: 'Success Stories', href: '/admin-portal-2025/success-stories', icon: Award, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'CONTENT_EDITOR'] },
+  { label: 'Opportunities', href: '/admin-portal-2025/opportunities', icon: Briefcase, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'CONTENT_EDITOR'] },
+  { label: 'Events', href: '/admin-portal-2025/events', icon: Calendar, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'CONTENT_EDITOR'] },
+  { label: 'Announcements', href: '/admin-portal-2025/announcements', icon: Megaphone, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'CONTENT_EDITOR'] },
+  { label: 'Mentorship', href: '/admin-portal-2025/mentorship', icon: UserCheck, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
+  { label: 'Enquiries', href: '/admin-portal-2025/enquiries', icon: MessageSquare, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
+  { label: 'Admin Users', href: '/admin-portal-2025/admin-users', icon: UserCog, roles: ['SUPER_ADMIN'] },
+  { label: 'Activity Logs', href: '/admin-portal-2025/activity-logs', icon: FileClock, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
+  { label: 'Settings', href: '/admin-portal-2025/settings', icon: Settings, roles: ['SUPER_ADMIN'] },
 ];
+
+function getStoredAdminRole(): AdminRole {
+  if (typeof window === 'undefined') return 'SUPER_ADMIN';
+  try {
+    const raw = localStorage.getItem('adminUser');
+    if (!raw) return 'SUPER_ADMIN';
+    const parsed = JSON.parse(raw) as { normalizedRole?: string; role?: string };
+    const candidate = (parsed.normalizedRole || parsed.role || 'SUPER_ADMIN').toUpperCase();
+    if (candidate === 'INSTITUTION_ADMIN' || candidate === 'CONTENT_EDITOR') {
+      return candidate;
+    }
+    return 'SUPER_ADMIN';
+  } catch {
+    return 'SUPER_ADMIN';
+  }
+}
+
+const subscribeAuthStore = () => () => {};
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
 
   // Check if we're on the login page
   const isLoginPage = pathname === '/admin-portal-2025';
 
+  const isAuthenticated = useSyncExternalStore(
+    subscribeAuthStore,
+    () => (isLoginPage ? true : Boolean(localStorage.getItem('adminToken'))),
+    () => null
+  );
+
+  const currentRole = useSyncExternalStore(
+    subscribeAuthStore,
+    getStoredAdminRole,
+    () => 'SUPER_ADMIN' as AdminRole
+  );
+
+  const navItems = ALL_NAV_ITEMS.filter((item) => item.roles.includes(currentRole));
+
   useEffect(() => {
-    if (isLoginPage) {
-      setIsAuthenticated(true); // Don't block login page
-      return;
-    }
-    const token = localStorage.getItem('adminToken');
-    if (!token) {
+    if (!isLoginPage && !localStorage.getItem('adminToken')) {
       router.push('/admin-portal-2025');
-      setIsAuthenticated(false);
-    } else {
-      setIsAuthenticated(true);
     }
   }, [pathname, isLoginPage, router]);
 
@@ -166,7 +224,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
 
         {/* Navigation Links */}
-        <nav style={{ flex: 1, padding: '1rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+        <nav style={{ flex: 1, padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '3px', overflowY: 'auto' }}>
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             const Icon = item.icon;
@@ -359,7 +417,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </button>
             </div>
 
-            <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', overflowY: 'auto' }}>
               {navItems.map((item) => {
                 const isActive = pathname === item.href;
                 const Icon = item.icon;

@@ -5,7 +5,10 @@ const HTTP_STATUS = {
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
-  INTERNAL_SERVER_ERROR: 500
+  CONFLICT: 409,
+  TOO_MANY_REQUESTS: 429,
+  INTERNAL_SERVER_ERROR: 500,
+  SERVICE_UNAVAILABLE: 503
 };
 
 const ERROR_MESSAGES = {
@@ -15,6 +18,8 @@ const ERROR_MESSAGES = {
   VALIDATION_FAILED: 'Validation failed',
   FETCH_ALUMNI_FAILED: 'Failed to fetch alumni',
   SEARCH_FAILED: 'Search failed',
+  DIRECTORY_UNAVAILABLE: 'Alumni directory is temporarily unavailable. Please try again.',
+  SERVICE_UNAVAILABLE: 'Service temporarily unavailable',
   SUBMIT_FAILED: 'Failed to submit registration. Please try again.',
   LOGIN_FAILED: 'Login failed. Please try again.',
   UPDATE_FAILED: 'Failed to update alumni',

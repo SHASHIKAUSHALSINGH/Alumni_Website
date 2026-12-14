@@ -8,6 +8,7 @@ import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 export interface AlumniCardData {
   id?: string;
   _id?: string;
+  publicId?: string;
   name: string;
   batch?: string | number;
   department?: string;
@@ -77,8 +78,12 @@ export default function AlumniCard({ alumni, index = 0, className = '' }: Alumni
   const location = alumni.location || alumni.currentLocation || '';
   const photo = alumni.image || alumni.photoUrl || alumni.photo || '';
   const fallbackPhoto = alumni.fallbackImage || alumni.photoUrl || alumni.photo || '';
-  const linkedin = alumni.linkedin || alumni.linkedinProfile || '';
-  const profileUrl = alumni.profileUrl || `/search?q=${encodeURIComponent(name)}`;
+  const rawLinkedin = (alumni.linkedin || alumni.linkedinProfile || '').trim();
+  const linkedin = /^https?:\/\/\S+$/i.test(rawLinkedin) ? rawLinkedin : '';
+  const identifier = alumni.publicId || alumni._id || alumni.id;
+  const profileUrl =
+    alumni.profileUrl ||
+    (identifier ? `/alumni/${encodeURIComponent(String(identifier))}` : '/search');
 
   const defaultStyles = getDepartmentStyles(department);
   const badgeClass = alumni.deptBadgeClass || defaultStyles.badgeClass;

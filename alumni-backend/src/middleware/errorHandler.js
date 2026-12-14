@@ -1,4 +1,5 @@
 const { HTTP_STATUS, ERROR_MESSAGES } = require('../constants');
+const { isDatabaseUnavailableError, redactMongoUri } = require('../utils/dbError');
 
 const notFoundHandler = (req, res) => {
   res.status(HTTP_STATUS.NOT_FOUND).json({
@@ -8,7 +9,15 @@ const notFoundHandler = (req, res) => {
 };
 
 const globalErrorHandler = (err, req, res, next) => {
-  console.error('Server Error:', err);
+  console.error('Server Error:', redactMongoUri(err?.message || err));
+
+  if (isDatabaseUnavailableError(err)) {
+    res.set('Cache-Control', 'no-store');
+    return res.status(HTTP_STATUS.SERVICE_UNAVAILABLE).json({
+      success: false,
+      error: ERROR_MESSAGES.SERVICE_UNAVAILABLE
+    });
+  }
   
   // Multer file size error
   if (err.code === 'LIMIT_FILE_SIZE') {

@@ -13,9 +13,11 @@ export default function Navbar() {
   const navItems = [
     { name: t('nav.home') || 'Home', path: '/' },
     { name: 'Directory', path: '/search' },
-    { name: 'Events', path: '/#events' },
-    { name: 'Mentorship', path: '/#mentorship' },
-    { name: t('nav.institution') || 'About Institution', path: '/institution' }
+    { name: t('nav.institution') || 'Institutions', path: '/institution' },
+    { name: 'Stories', path: '/success-stories' },
+    { name: 'Opportunities', path: '/opportunities' },
+    { name: 'Events', path: '/events' },
+    { name: 'Mentorship', path: '/mentorship' },
   ];
 
   const isActive = (path: string) => {
@@ -113,11 +115,11 @@ export default function Navbar() {
             ))}
             <div className="pt-3 border-t border-gray-100 flex flex-col gap-2">
               <Link
-                href="/admin-portal-2025/login"
+                href="/contact"
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-center py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 rounded-xl no-underline"
               >
-                Log In
+                Contact Us
               </Link>
               <Link
                 href="/register"
