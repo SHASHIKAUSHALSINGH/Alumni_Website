@@ -1,0 +1,63 @@
+name: MongoDB Readiness Check
+
+on:
+  schedule:
+    # Weekly preventive readiness check (every Monday at 04:00 UTC)
+    - cron: '0 4 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  check-readiness:
+    name: Ping Backend /api/ready
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check deployed Render backend readiness
+        env:
+          BACKEND_BASE_URL: ${{ vars.BACKEND_BASE_URL }}
+        run: |
+          set -euo pipefail
+
+          RAW_URL="${BACKEND_BASE_URL:-}"
+          if [ -z "$RAW_URL" ]; then
+            echo "::error::Repository variable BACKEND_BASE_URL is not configured."
+            echo "Set Settings -> Secrets and variables -> Actions -> Variables -> BACKEND_BASE_URL (e.g. https://your-backend.onrender.com)."
+            exit 1
+          fi
+
+          if ! printf '%s' "$RAW_URL" | grep -qE '^https?://'; then
+            echo "::error::BACKEND_BASE_URL must start with http:// or https://"
+            exit 1
+          fi
+
+          BASE_URL="${RAW_URL%/}"
+          BASE_URL="${BASE_URL%/api/ready}"
+          BASE_URL="${BASE_URL%/api}"
+          READY_URL="${BASE_URL}/api/ready"
+
+          MAX_ATTEMPTS=6
+          DELAYS=(20 25 25 30 30)
+
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+            STATUS_CODE=$(curl -sS -o /tmp/ready_response.txt -w "%{http_code}" --connect-timeout 15 --max-time 45 "$READY_URL" || echo "000")
+            echo "Attempt ${attempt}/${MAX_ATTEMPTS}: HTTP ${STATUS_CODE}"
+
+            if [ "$STATUS_CODE" = "200" ]; then
+              echo "Backend and MongoDB readiness verified on attempt ${attempt}."
+              exit 0
+            fi
+
+            if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+              SLEEP_SEC="${DELAYS[$((attempt - 1))]}"
+              echo "Waiting ${SLEEP_SEC}s before retry (allowing Render Free cold start / transient recovery)..."
+              sleep "$SLEEP_SEC"
+            fi
+          done
+
+          echo "::error::Readiness check failed after ${MAX_ATTEMPTS} attempts (last HTTP status: ${STATUS_CODE})."
+          echo "If MongoDB Atlas Free (M0) Cluster0 auto-paused after extended inactivity, log into MongoDB Atlas and click Resume."
+          exit 1

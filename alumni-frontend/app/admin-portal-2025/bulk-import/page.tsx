@@ -1,414 +1,499 @@
 "use client";
 
-import { useState, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Upload,
   Download,
-  FileText,
+  FileSpreadsheet,
   CheckCircle2,
   XCircle,
   Loader2,
-  AlertTriangle,
+  History,
   Trash2,
-  FileSpreadsheet
+  Eye,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { adminApi } from '@/lib/api';
+import type { Institution } from '@/types';
 
-interface ImportResult {
-  inserted: number;
-  updated: number;
-  errorsCount: number;
-  errors: { name?: string; row?: number; error: string; message?: string }[];
+interface PreviewRow {
+  rowNumber: number;
+  name?: string;
+  email?: string;
+  phone?: string;
+  institution?: string;
+  department?: string;
+  batch?: string;
+  status: 'VALID' | 'DUPLICATE_IN_FILE' | 'DUPLICATE_IN_DB' | 'INVALID';
+  reason?: string;
 }
 
-const SAMPLE_CSV = `Full Name,Passout Year,Branch,Current Status,Current Job Title/Role,Company / Organization,Current Location,Hometown,Mobile No.,Email,LinkedIn Profile,Cloudinary Direct Link
-Shubham Chaurasiya,2020,Civil Engineering,Working,Management Trainee,Central Coalfields Ltd,Ranchi,Azamgarh,9455156966,shubhamchaurasiya1006@gmail.com,https://linkedin.com/in/shubham,https://lh3.googleusercontent.com/d/1qWQVhcDqYYKc5fZ1C_IMKwzw_OvSQmL
-Nitu Tiwari,2022,Civil Engineering,Preparing for Competitive Exams,,,Azamgarh,8081586501,nitutiwari462@gmail.com,https://linkedin.com/in/nitutiwari,https://lh3.googleusercontent.com/d/1t-NaCdqYZrUPMl69L7qM9FCME1GILEdr
-Shashi Kaushal,2022,Civil Engineering,Working,Software Developer,DeHaat,Gurugram,Azamgarh,9118754203,shashikaushalsingh@gmail.com,https://linkedin.com/in/shashikaushal,https://lh3.googleusercontent.com/d/1OMAhNN5nElt6-XRmzCbgqc47mw8Ex_AU`;
+interface PreviewResponse {
+  fileName: string;
+  fileHash: string;
+  detectedHeaders: string[];
+  summary: {
+    totalRows: number;
+    validCount: number;
+    duplicateInFileCount: number;
+    duplicateInDbCount: number;
+    invalidCount: number;
+  };
+  previewRows: PreviewRow[];
+  errorReportCsv?: string;
+}
+
+interface CommitResponse {
+  importId: string;
+  insertedCount: number;
+  skippedDuplicateCount: number;
+  failedCount: number;
+  errorRows: Array<{ rowNumber?: number; name?: string; email?: string; reason: string }>;
+  errorReportCsv?: string;
+}
+
+interface ImportHistoryEntry {
+  _id: string;
+  fileName: string;
+  importedByUsername: string;
+  totalRows: number;
+  insertedCount: number;
+  skippedDuplicateCount: number;
+  failedCount: number;
+  status: string;
+  createdAt: string;
+}
+
+const SAMPLE_CSV = `Full Name,Passout Year,Branch,Employment Sector,Current Designation,Company,Current City,Mobile No.,Email,LinkedIn Profile,Institution
+Shubham Chaurasiya,2020,Civil Engineering,PSU,Management Trainee,Central Coalfields Ltd,Ranchi,9455156966,shubham.sample@example.com,https://linkedin.com/in/shubham,GPCG
+Shashi Kaushal Singh,2022,Civil Engineering,Private,Software Developer Engineer,DeHaat,Gurugram,9118754203,shashi.sample@example.com,https://linkedin.com/in/shashi,GPCG`;
+
+function downloadCsvString(content: string, filename: string) {
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 export default function BulkImportPage() {
-  const [file, setFile] = useState<File | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [importResult, setImportResult] = useState<ImportResult | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [dragActive, setDragActive] = useState(false);
+  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const downloadTemplate = () => {
-    const blob = new Blob([SAMPLE_CSV], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'alumni_bulk_import_template.csv';
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const [file, setFile] = useState<File | null>(null);
+  const [institutions, setInstitutions] = useState<Institution[]>([]);
+  const [defaultInstitutionId, setDefaultInstitutionId] = useState('');
+  const [preview, setPreview] = useState<PreviewResponse | null>(null);
+  const [commitResult, setCommitResult] = useState<CommitResponse | null>(null);
+  const [history, setHistory] = useState<ImportHistoryEntry[]>([]);
+  const [isPreviewing, setIsPreviewing] = useState(false);
+  const [isCommitting, setIsCommitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const loadMeta = useCallback(async () => {
+    const token = localStorage.getItem('adminToken');
+    if (!token) {
+      router.push('/admin-portal-2025');
+      return;
+    }
+    try {
+      const [instRes, histRes] = await Promise.all([
+        adminApi.getInstitutions(token),
+        adminApi.getImportHistory(token),
+      ]);
+      if (Array.isArray(instRes?.data)) setInstitutions(instRes.data as Institution[]);
+      if (Array.isArray(histRes?.data)) setHistory(histRes.data as ImportHistoryEntry[]);
+    } catch {
+      // Ignore transient load error for history
+    }
+  }, [router]);
+
+  useEffect(() => {
+    void loadMeta();
+  }, [loadMeta]);
 
   const handleFileSelect = (selectedFile: File) => {
-    const name = selectedFile.name.toLowerCase();
-    if (!name.endsWith('.xlsx') && !name.endsWith('.xls') && !name.endsWith('.csv')) {
-      setErrorMessage('Please upload a valid Excel (.xlsx, .xls) or CSV file');
+    const lower = selectedFile.name.toLowerCase();
+    if (!lower.endsWith('.xlsx') && !lower.endsWith('.xls') && !lower.endsWith('.csv')) {
+      setErrorMessage('Please upload an Excel (.xlsx, .xls) or CSV file.');
       return;
     }
     setErrorMessage(null);
     setFile(selectedFile);
-    setImportResult(null);
+    setPreview(null);
+    setCommitResult(null);
   };
 
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setDragActive(false);
-    if (e.dataTransfer.files.length > 0) {
-      handleFileSelect(e.dataTransfer.files[0]);
-    }
-  };
-
-  const handleImport = async () => {
+  const handlePreview = async () => {
     const token = localStorage.getItem('adminToken');
-    if (!token || !file) {
-      setErrorMessage('Admin token missing or no file selected');
-      return;
-    }
-
-    setIsUploading(true);
+    if (!token || !file) return;
+    setIsPreviewing(true);
     setErrorMessage(null);
-
+    setCommitResult(null);
     try {
-      const res = await adminApi.bulkUpload(file, token);
-      if (res.success && res.data) {
-        setImportResult(res.data);
-      } else {
-        setErrorMessage(res.error || 'Failed to process bulk upload');
-      }
+      const res = await adminApi.previewImport(
+        file,
+        { institutionId: defaultInstitutionId || undefined },
+        token
+      );
+      setPreview(res.data as PreviewResponse);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Bulk import failed');
+      setErrorMessage(err instanceof Error ? err.message : 'Preview failed');
     } finally {
-      setIsUploading(false);
+      setIsPreviewing(false);
     }
   };
 
-  const clearFile = () => {
+  const handleCommit = async () => {
+    const token = localStorage.getItem('adminToken');
+    if (!token || !file) return;
+    setIsCommitting(true);
+    setErrorMessage(null);
+    try {
+      const res = await adminApi.commitImport(
+        file,
+        { institutionId: defaultInstitutionId || undefined },
+        token
+      );
+      setCommitResult(res.data as CommitResponse);
+      await loadMeta();
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Commit failed');
+    } finally {
+      setIsCommitting(false);
+    }
+  };
+
+  const resetForm = () => {
     setFile(null);
-    setImportResult(null);
+    setPreview(null);
+    setCommitResult(null);
     setErrorMessage(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   return (
-    <div style={{ padding: '1.5rem 2rem' }}>
-      {/* Header */}
-      <div style={{ marginBottom: '1.5rem' }}>
-        <h1 style={{ color: 'white', fontSize: '1.5rem', fontWeight: '700', marginBottom: '0.25rem' }}>
-          Bulk Import Alumni
-        </h1>
-        <p style={{ color: '#64748b', fontSize: '0.875rem' }}>
-          Upload Excel (.xlsx, .xls) or CSV files with photo links to import alumni records into the database
-        </p>
-      </div>
-
-      {/* Instructions + Template Download */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
-        gap: '1rem',
-        marginBottom: '1.5rem',
-      }}>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          style={{
-            background: 'rgba(30, 41, 59, 0.5)',
-            backdropFilter: 'blur(12px)',
-            borderRadius: '14px',
-            padding: '1.25rem',
-            border: '1px solid rgba(255,255,255,0.06)',
-          }}
-        >
-          <h3 style={{ color: 'white', fontSize: '0.95rem', fontWeight: '600', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <FileText style={{ width: '18px', height: '18px', color: '#60a5fa' }} />
-            Supported Excel / CSV Columns
-          </h3>
-          <p style={{ color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.6 }}>
-            Columns: <strong style={{ color: '#e2e8f0' }}>Full Name, Passout Year, Branch, Current Status, Mobile No., Email</strong>
+    <div style={{ padding: '2rem', maxWidth: '1240px', margin: '0 auto', color: 'white' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.75rem' }}>
+        <div>
+          <h1 style={{ fontSize: '1.65rem', fontWeight: 700, marginBottom: '0.25rem' }}>Staged Bulk Import</h1>
+          <p style={{ color: '#94a3b8', fontSize: '0.875rem' }}>
+            Upload CSV or Excel files, preview validation &amp; duplicate detection, then commit valid rows cleanly.
           </p>
-          <p style={{ color: '#94a3b8', fontSize: '0.8rem', lineHeight: 1.6, marginTop: '0.25rem' }}>
-            Photo Link: <span style={{ color: '#34d399', fontWeight: '500' }}>Cloudinary Direct Link</span> (lh3.googleusercontent.com or Drive link)
-          </p>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
+        </div>
+        <button
+          onClick={() => downloadCsvString(SAMPLE_CSV, 'alumni_import_template.csv')}
           style={{
-            background: 'rgba(30, 41, 59, 0.5)',
-            backdropFilter: 'blur(12px)',
-            borderRadius: '14px',
-            padding: '1.25rem',
-            border: '1px solid rgba(255,255,255,0.06)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
+            padding: '0.6rem 1rem',
+            borderRadius: '10px',
+            background: 'rgba(59,130,246,0.16)',
+            border: '1px solid rgba(59,130,246,0.35)',
+            color: '#93c5fd',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+            display: 'inline-flex',
             alignItems: 'center',
-            gap: '0.75rem',
+            gap: '0.5rem',
+            cursor: 'pointer',
           }}
         >
-          <FileSpreadsheet style={{ width: '32px', height: '32px', color: '#34d399' }} />
-          <p style={{ color: '#94a3b8', fontSize: '0.8rem', textAlign: 'center' }}>
-            Download sample CSV template matching your Excel layout
-          </p>
-          <button
-            onClick={downloadTemplate}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              padding: '0.5rem 1.25rem',
-              background: 'linear-gradient(135deg, #059669, #10b981)',
-              border: 'none',
-              borderRadius: '8px',
-              color: 'white',
-              cursor: 'pointer',
-              fontSize: '0.85rem',
-              fontWeight: '500',
-            }}
-          >
-            <Download style={{ width: '16px', height: '16px' }} />
-            Download Sample CSV
-          </button>
-        </motion.div>
+          <Download style={{ width: '16px', height: '16px' }} />
+          Download Template CSV
+        </button>
       </div>
 
-      {/* Error Message */}
       {errorMessage && (
-        <div style={{
-          backgroundColor: 'rgba(239, 68, 68, 0.15)',
-          border: '1px solid rgba(239, 68, 68, 0.3)',
-          borderRadius: '10px',
-          padding: '1rem',
-          marginBottom: '1.5rem',
-          color: '#fca5a5',
-          fontSize: '0.875rem',
-        }}>
-          ⚠️ {errorMessage}
+        <div style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.35)', color: '#fca5a5', padding: '0.85rem 1rem', borderRadius: '10px', marginBottom: '1.25rem', fontSize: '0.875rem' }}>
+          {errorMessage}
         </div>
       )}
 
-      {/* Upload Drop Zone */}
-      {!importResult && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
-          <div
-            onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
-            onDragLeave={() => setDragActive(false)}
-            onDrop={handleDrop}
-            onClick={() => !file && fileInputRef.current?.click()}
-            style={{
-              background: dragActive
-                ? 'rgba(59,130,246,0.1)'
-                : 'rgba(30, 41, 59, 0.5)',
-              backdropFilter: 'blur(12px)',
-              borderRadius: '14px',
-              padding: file ? '1.5rem' : '3.5rem 2rem',
-              border: dragActive
-                ? '2px dashed #3b82f6'
-                : '2px dashed rgba(255,255,255,0.1)',
-              textAlign: 'center',
-              cursor: file ? 'default' : 'pointer',
-              transition: 'all 0.2s',
-              marginBottom: '1.5rem',
-            }}
-          >
+      {/* Upload & Institution Fallback Card */}
+      <div style={{ background: 'rgba(30,41,59,0.55)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '14px', padding: '1.5rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', alignItems: 'end' }}>
+          <div>
+            <label style={{ display: 'block', color: '#cbd5e1', fontSize: '0.82rem', fontWeight: 500, marginBottom: '0.45rem' }}>
+              Spreadsheet File (.csv, .xlsx, .xls)
+            </label>
             <input
               ref={fileInputRef}
               type="file"
-              accept=".xlsx,.xls,.csv"
+              accept=".csv,.xlsx,.xls"
               onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}
-              style={{ display: 'none' }}
+              style={{ color: '#e2e8f0', fontSize: '0.85rem' }}
             />
-
-            {!file ? (
-              <>
-                <div style={{
-                  width: '64px', height: '64px', borderRadius: '50%',
-                  background: 'rgba(59,130,246,0.15)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  margin: '0 auto 1rem',
-                }}>
-                  <Upload style={{ width: '28px', height: '28px', color: '#60a5fa' }} />
-                </div>
-                <p style={{ color: 'white', fontSize: '1rem', fontWeight: '500', marginBottom: '0.25rem' }}>
-                  Drop your Excel (.xlsx, .xls) or CSV file here
-                </p>
-                <p style={{ color: '#64748b', fontSize: '0.8rem' }}>
-                  or click to browse • Supports Google Drive & Cloudinary photo links
-                </p>
-              </>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <div style={{
-                    width: '44px', height: '44px', borderRadius: '10px',
-                    background: 'rgba(59,130,246,0.15)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    <FileSpreadsheet style={{ width: '22px', height: '22px', color: '#34d399' }} />
-                  </div>
-                  <div style={{ textAlign: 'left' }}>
-                    <p style={{ color: 'white', fontSize: '0.9rem', fontWeight: '500' }}>{file.name}</p>
-                    <p style={{ color: '#64748b', fontSize: '0.75rem' }}>
-                      {(file.size / 1024).toFixed(1)} KB • Ready for upload
-                    </p>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                  <button
-                    onClick={clearFile}
-                    disabled={isUploading}
-                    style={{
-                      padding: '8px', background: 'rgba(239,68,68,0.15)',
-                      border: 'none', borderRadius: '8px', cursor: 'pointer',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    }}
-                    title="Remove file"
-                  >
-                    <Trash2 style={{ width: '16px', height: '16px', color: '#f87171' }} />
-                  </button>
-
-                  <button
-                    onClick={handleImport}
-                    disabled={isUploading}
-                    style={{
-                      padding: '0.6rem 1.5rem',
-                      background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
-                      border: 'none', borderRadius: '8px', color: 'white',
-                      cursor: isUploading ? 'not-allowed' : 'pointer',
-                      display: 'flex', alignItems: 'center', gap: '0.5rem',
-                      fontSize: '0.85rem', fontWeight: '500',
-                    }}
-                  >
-                    {isUploading ? (
-                      <>
-                        <Loader2 style={{ width: '16px', height: '16px', animation: 'spin 1s linear infinite' }} />
-                        Processing & Uploading Photos...
-                      </>
-                    ) : (
-                      <>
-                        <Upload style={{ width: '16px', height: '16px' }} />
-                        Start Bulk Import
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
-        </motion.div>
-      )}
 
-      {/* Import Result Screen */}
-      <AnimatePresence>
-        {importResult && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            style={{
-              background: 'rgba(30, 41, 59, 0.5)',
-              backdropFilter: 'blur(12px)',
-              borderRadius: '14px',
-              padding: '2rem',
-              border: '1px solid rgba(255,255,255,0.06)',
-              textAlign: 'center',
-            }}
-          >
-            <div style={{
-              width: '72px', height: '72px', borderRadius: '50%',
-              background: importResult.errorsCount === 0 ? 'rgba(22,163,74,0.15)' : 'rgba(234,179,8,0.15)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              margin: '0 auto 1.25rem',
-            }}>
-              {importResult.errorsCount === 0 ? (
-                <CheckCircle2 style={{ width: '36px', height: '36px', color: '#86efac' }} />
-              ) : (
-                <AlertTriangle style={{ width: '36px', height: '36px', color: '#fbbf24' }} />
-              )}
-            </div>
-
-            <h2 style={{ color: 'white', fontSize: '1.25rem', fontWeight: '600', marginBottom: '0.5rem' }}>
-              Bulk Import Complete!
-            </h2>
-            <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-              {importResult.inserted} new alumni inserted, {importResult.updated} existing records updated
-            </p>
-
-            <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', marginBottom: '1.5rem' }}>
-              <div style={{
-                padding: '0.75rem 1.5rem', backgroundColor: 'rgba(22,101,52,0.2)',
-                borderRadius: '10px', border: '1px solid rgba(22,163,74,0.3)',
-              }}>
-                <p style={{ color: '#86efac', fontSize: '1.5rem', fontWeight: '700' }}>{importResult.inserted}</p>
-                <p style={{ color: '#86efac', fontSize: '0.75rem' }}>Inserted</p>
-              </div>
-              <div style={{
-                padding: '0.75rem 1.5rem', backgroundColor: 'rgba(59,130,246,0.2)',
-                borderRadius: '10px', border: '1px solid rgba(59,130,246,0.3)',
-              }}>
-                <p style={{ color: '#93c5fd', fontSize: '1.5rem', fontWeight: '700' }}>{importResult.updated}</p>
-                <p style={{ color: '#93c5fd', fontSize: '0.75rem' }}>Updated</p>
-              </div>
-              {importResult.errorsCount > 0 && (
-                <div style={{
-                  padding: '0.75rem 1.5rem', backgroundColor: 'rgba(153,27,27,0.2)',
-                  borderRadius: '10px', border: '1px solid rgba(220,38,38,0.3)',
-                }}>
-                  <p style={{ color: '#fca5a5', fontSize: '1.5rem', fontWeight: '700' }}>{importResult.errorsCount}</p>
-                  <p style={{ color: '#fca5a5', fontSize: '0.75rem' }}>Errors</p>
-                </div>
-              )}
-            </div>
-
-            {/* Error Details */}
-            {importResult.errors && importResult.errors.length > 0 && (
-              <div style={{
-                textAlign: 'left', backgroundColor: '#0f172a', borderRadius: '10px',
-                padding: '1rem', marginBottom: '1.25rem', maxHeight: '200px', overflowY: 'auto',
-              }}>
-                <p style={{ color: '#f87171', fontSize: '0.8rem', fontWeight: '600', marginBottom: '0.5rem' }}>
-                  Row Errors:
-                </p>
-                {importResult.errors.map((err, i) => (
-                  <p key={i} style={{ color: '#94a3b8', fontSize: '0.75rem', marginBottom: '0.25rem' }}>
-                    • {err.name ? `${err.name}: ` : ''}{err.error || err.message}
-                  </p>
-                ))}
-              </div>
-            )}
-
-            <button
-              onClick={clearFile}
+          <div>
+            <label htmlFor="default-inst" style={{ display: 'block', color: '#cbd5e1', fontSize: '0.82rem', fontWeight: 500, marginBottom: '0.45rem' }}>
+              Default Institution (if column missing)
+            </label>
+            <select
+              id="default-inst"
+              value={defaultInstitutionId}
+              onChange={(e) => setDefaultInstitutionId(e.target.value)}
               style={{
-                padding: '0.6rem 1.5rem',
-                background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
-                border: 'none', borderRadius: '8px', color: 'white',
-                cursor: 'pointer', fontSize: '0.85rem', fontWeight: '500',
+                width: '100%',
+                padding: '0.6rem 0.85rem',
+                borderRadius: '10px',
+                background: '#0f172a',
+                border: '1px solid rgba(255,255,255,0.12)',
+                color: 'white',
+                fontSize: '0.85rem',
               }}
             >
-              Import Another File
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <option value="">Detect per row</option>
+              {institutions.map((inst) => (
+                <option key={inst._id} value={inst._id}>
+                  {inst.name} ({inst.shortName})
+                </option>
+              ))}
+            </select>
+          </div>
 
-      <style>{`
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
+          <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <button
+              onClick={() => void handlePreview()}
+              disabled={!file || isPreviewing}
+              style={{
+                padding: '0.65rem 1.15rem',
+                borderRadius: '10px',
+                background: '#3b82f6',
+                border: 'none',
+                color: 'white',
+                fontSize: '0.85rem',
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                cursor: !file || isPreviewing ? 'not-allowed' : 'pointer',
+                opacity: !file || isPreviewing ? 0.6 : 1,
+              }}
+            >
+              {isPreviewing ? <Loader2 style={{ width: '16px', height: '16px', animation: 'spin 1s linear infinite' }} /> : <Eye style={{ width: '16px', height: '16px' }} />}
+              {isPreviewing ? 'Parsing...' : '1. Parse & Preview'}
+            </button>
+
+            {file && (
+              <button
+                onClick={resetForm}
+                style={{
+                  padding: '0.65rem 0.9rem',
+                  borderRadius: '10px',
+                  background: 'rgba(255,255,255,0.06)',
+                  border: '1px solid rgba(255,255,255,0.1)',
+                  color: '#cbd5e1',
+                  fontSize: '0.85rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <Trash2 style={{ width: '15px', height: '15px' }} />
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
+        {file && (
+          <p style={{ marginTop: '0.75rem', fontSize: '0.8rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <FileSpreadsheet style={{ width: '15px', height: '15px', color: '#34d399' }} />
+            Selected: {file.name} ({Math.round(file.size / 1024)} KB)
+          </p>
+        )}
+      </div>
+
+      {/* Preview Summary & Table */}
+      {preview && (
+        <div style={{ background: 'rgba(30,41,59,0.55)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '14px', padding: '1.5rem', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.15rem' }}>
+            <div>
+              <h2 style={{ fontSize: '1.15rem', fontWeight: 700 }}>Validation Preview</h2>
+              <p style={{ color: '#94a3b8', fontSize: '0.8rem' }}>
+                Existing alumni records in the database are strictly preserved and never overwritten.
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+              {preview.errorReportCsv && preview.summary.totalRows - preview.summary.validCount > 0 && (
+                <button
+                  onClick={() => downloadCsvString(preview.errorReportCsv || '', `preview-errors-${preview.fileName}.csv`)}
+                  style={{
+                    padding: '0.6rem 1rem',
+                    borderRadius: '10px',
+                    background: 'rgba(245,158,11,0.15)',
+                    border: '1px solid rgba(245,158,11,0.35)',
+                    color: '#fcd34d',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Download Error CSV
+                </button>
+              )}
+              <button
+                onClick={() => void handleCommit()}
+                disabled={isCommitting || preview.summary.validCount === 0}
+                style={{
+                  padding: '0.6rem 1.25rem',
+                  borderRadius: '10px',
+                  background: preview.summary.validCount > 0 ? '#16a34a' : '#334155',
+                  border: 'none',
+                  color: 'white',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  cursor: isCommitting || preview.summary.validCount === 0 ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {isCommitting ? <Loader2 style={{ width: '16px', height: '16px', animation: 'spin 1s linear infinite' }} /> : <Upload style={{ width: '16px', height: '16px' }} />}
+                {isCommitting ? 'Importing...' : `2. Commit ${preview.summary.validCount} Valid Rows`}
+              </button>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
+            <div style={{ background: '#0f172a', padding: '0.85rem', borderRadius: '10px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Total Rows</div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 700 }}>{preview.summary.totalRows}</div>
+            </div>
+            <div style={{ background: '#0f172a', padding: '0.85rem', borderRadius: '10px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#34d399' }}>Valid Ready</div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#34d399' }}>{preview.summary.validCount}</div>
+            </div>
+            <div style={{ background: '#0f172a', padding: '0.85rem', borderRadius: '10px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#fbbf24' }}>In-File Duplicates</div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#fbbf24' }}>{preview.summary.duplicateInFileCount}</div>
+            </div>
+            <div style={{ background: '#0f172a', padding: '0.85rem', borderRadius: '10px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#fb923c' }}>Already in DB</div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#fb923c' }}>{preview.summary.duplicateInDbCount}</div>
+            </div>
+            <div style={{ background: '#0f172a', padding: '0.85rem', borderRadius: '10px' }}>
+              <div style={{ fontSize: '0.75rem', color: '#f87171' }}>Invalid Rows</div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 700, color: '#f87171' }}>{preview.summary.invalidCount}</div>
+            </div>
+          </div>
+
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', textAlign: 'left', color: '#94a3b8' }}>
+                  <th style={{ padding: '0.55rem' }}>Row</th>
+                  <th style={{ padding: '0.55rem' }}>Name</th>
+                  <th style={{ padding: '0.55rem' }}>Email</th>
+                  <th style={{ padding: '0.55rem' }}>Institution / Dept</th>
+                  <th style={{ padding: '0.55rem' }}>Status</th>
+                  <th style={{ padding: '0.55rem' }}>Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preview.previewRows.slice(0, 50).map((row) => (
+                  <tr key={row.rowNumber} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                    <td style={{ padding: '0.55rem', color: '#94a3b8' }}>#{row.rowNumber}</td>
+                    <td style={{ padding: '0.55rem', fontWeight: 600 }}>{row.name || '—'}</td>
+                    <td style={{ padding: '0.55rem', color: '#cbd5e1' }}>{row.email || '—'}</td>
+                    <td style={{ padding: '0.55rem', color: '#cbd5e1' }}>
+                      {[row.institution, row.department, row.batch].filter(Boolean).join(' • ') || '—'}
+                    </td>
+                    <td style={{ padding: '0.55rem' }}>
+                      <span
+                        style={{
+                          padding: '0.2rem 0.55rem',
+                          borderRadius: '999px',
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          background: row.status === 'VALID' ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)',
+                          color: row.status === 'VALID' ? '#6ee7b7' : '#fca5a5',
+                        }}
+                      >
+                        {row.status}
+                      </span>
+                    </td>
+                    <td style={{ padding: '0.55rem', color: '#fca5a5' }}>{row.reason || ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Commit Result */}
+      {commitResult && (
+        <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.35)', borderRadius: '14px', padding: '1.25rem', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              {commitResult.failedCount === 0 ? (
+                <CheckCircle2 style={{ width: '24px', height: '24px', color: '#34d399' }} />
+              ) : (
+                <XCircle style={{ width: '24px', height: '24px', color: '#fbbf24' }} />
+              )}
+              <div>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0 }}>Import Finished</h3>
+                <p style={{ fontSize: '0.85rem', color: '#d1fae5', margin: '0.2rem 0 0' }}>
+                  Inserted: {commitResult.insertedCount} • Skipped Duplicates: {commitResult.skippedDuplicateCount} • Failed: {commitResult.failedCount}
+                </p>
+              </div>
+            </div>
+            {commitResult.errorReportCsv && commitResult.errorRows.length > 0 && (
+              <button
+                onClick={() => downloadCsvString(commitResult.errorReportCsv || '', `import-errors-${commitResult.importId}.csv`)}
+                style={{ padding: '0.5rem 0.9rem', borderRadius: '8px', background: '#0f172a', border: '1px solid rgba(255,255,255,0.15)', color: 'white', fontSize: '0.82rem', cursor: 'pointer' }}
+              >
+                Download Final Error CSV
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Import History */}
+      <div style={{ background: 'rgba(30,41,59,0.5)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '14px', padding: '1.5rem' }}>
+        <h2 style={{ fontSize: '1.05rem', fontWeight: 600, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <History style={{ width: '18px', height: '18px', color: '#60a5fa' }} />
+          Import History
+        </h2>
+        {!history.length ? (
+          <p style={{ color: '#94a3b8', fontSize: '0.85rem' }}>No previous imports recorded yet.</p>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', textAlign: 'left', color: '#94a3b8' }}>
+                  <th style={{ padding: '0.55rem' }}>File</th>
+                  <th style={{ padding: '0.55rem' }}>Imported By</th>
+                  <th style={{ padding: '0.55rem' }}>Inserted / Total</th>
+                  <th style={{ padding: '0.55rem' }}>Duplicates Skipped</th>
+                  <th style={{ padding: '0.55rem' }}>Status</th>
+                  <th style={{ padding: '0.55rem' }}>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((item) => (
+                  <tr key={item._id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                    <td style={{ padding: '0.55rem', fontWeight: 600 }}>{item.fileName}</td>
+                    <td style={{ padding: '0.55rem', color: '#cbd5e1' }}>{item.importedByUsername}</td>
+                    <td style={{ padding: '0.55rem' }}>
+                      {item.insertedCount} / {item.totalRows}
+                    </td>
+                    <td style={{ padding: '0.55rem', color: '#fbbf24' }}>{item.skippedDuplicateCount}</td>
+                    <td style={{ padding: '0.55rem', color: '#93c5fd' }}>{item.status}</td>
+                    <td style={{ padding: '0.55rem', color: '#94a3b8' }}>
+                      {new Date(item.createdAt).toLocaleString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
