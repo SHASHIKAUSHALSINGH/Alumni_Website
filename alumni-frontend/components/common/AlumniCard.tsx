@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import {
@@ -11,6 +10,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
+import type { Department } from "@/types";
 
 export interface AlumniCardData {
   id?: string;
@@ -18,20 +18,27 @@ export interface AlumniCardData {
   publicId?: string;
   name: string;
   batch?: string | number;
+  graduationYear?: number;
   department?: string;
   branch?: string;
+  departmentId?: Department | string | null;
   role?: string;
   jobTitle?: string;
+  currentDesignation?: string;
   company?: string;
   companyName?: string;
+  currentCompany?: string;
   location?: string;
   currentLocation?: string;
+  currentCity?: string;
   photo?: string;
   photoUrl?: string;
+  profilePhoto?: string;
   image?: string;
   fallbackImage?: string;
   linkedin?: string;
   linkedinProfile?: string;
+  linkedInUrl?: string;
   profileUrl?: string;
   objectPosition?: string;
   capColor?: string;
@@ -43,15 +50,6 @@ export interface AlumniCardProps {
   index?: number;
   className?: string;
   motionEnabled?: boolean;
-}
-
-function getHaloAccentColor(dept: string = '') {
-  const d = dept.toLowerCase();
-  if (d.includes('civil')) return '#2563EB';
-  if (d.includes('mechanical')) return '#9333EA';
-  if (d.includes('electronic') || d.includes('comm')) return '#EC4899';
-  if (d.includes('computer') || d.includes('it') || d.includes('software')) return '#059669';
-  return '#4F46E5';
 }
 
 function getDepartmentStyles(dept: string = "") {
@@ -89,27 +87,31 @@ function getDepartmentStyles(dept: string = "") {
 export default function AlumniCard({
   alumni,
   index = 0,
-  className = '',
-  motionEnabled = true,
+  className = "",
 }: AlumniCardProps) {
-  const cardRef = useRef<HTMLDivElement | null>(null);
-  const haloCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const motionRef = useRef(motionEnabled);
-
-  useEffect(() => {
-    motionRef.current = motionEnabled;
-  }, [motionEnabled]);
-
-  const name = alumni.name || 'Alumni';
-  const batch = alumni.batch;
-  const department = alumni.department || alumni.branch || "";
-  const role = alumni.role || alumni.jobTitle || "";
-  const company = alumni.company || alumni.companyName || "";
-  const location = alumni.location || alumni.currentLocation || "";
-  const photo = alumni.image || alumni.photoUrl || alumni.photo || "";
+  const name = alumni.name || "Alumni";
+  const batch = alumni.graduationYear ? String(alumni.graduationYear) : alumni.batch;
+  const department =
+    (alumni.departmentId &&
+    typeof alumni.departmentId === "object" &&
+    "name" in alumni.departmentId
+      ? alumni.departmentId.name
+      : "") ||
+    alumni.department ||
+    alumni.branch ||
+    "";
+  const role = alumni.currentDesignation || alumni.role || alumni.jobTitle || "";
+  const company = alumni.currentCompany || alumni.company || alumni.companyName || "";
+  const location = alumni.currentCity || alumni.location || alumni.currentLocation || "";
+  const photo = alumni.image || alumni.profilePhoto || alumni.photoUrl || alumni.photo || "";
   const fallbackPhoto =
     alumni.fallbackImage || alumni.photoUrl || alumni.photo || "";
-  const rawLinkedin = (alumni.linkedin || alumni.linkedinProfile || "").trim();
+  const rawLinkedin = (
+    alumni.linkedInUrl ||
+    alumni.linkedin ||
+    alumni.linkedinProfile ||
+    ""
+  ).trim();
   const linkedin = /^https?:\/\/\S+$/i.test(rawLinkedin) ? rawLinkedin : "";
   const identifier = alumni.publicId || alumni._id || alumni.id;
   const profileUrl =
@@ -121,146 +123,26 @@ export default function AlumniCard({
   const defaultStyles = getDepartmentStyles(department);
   const badgeClass = alumni.deptBadgeClass || defaultStyles.badgeClass;
   const capColor = alumni.capColor || defaultStyles.capColor;
-  const accentColor = getHaloAccentColor(department);
-
-  useEffect(() => {
-    const cardEl = cardRef.current;
-    const canvas = haloCanvasRef.current;
-    if (!cardEl || !canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const size = 160;
-    canvas.width = size * dpr;
-    canvas.height = size * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const count = 24;
-    const dots = Array.from({ length: count }, (_, i) => {
-      const angle = (i / count) * Math.PI * 2;
-      const baseR = 68 + (i % 3) * 4.5;
-      return {
-        baseAngle: angle,
-        baseR,
-        x: size / 2 + Math.cos(angle) * baseR,
-        y: size / 2 + Math.sin(angle) * baseR,
-        size: 1.15 + (i % 3) * 0.3,
-        phase: i * 0.55,
-      };
-    });
-
-    let hovered = false;
-    const pointer = { x: size / 2, y: size / 2 };
-    let progress = 0;
-    let rafId: number | null = null;
-
-    const render = (t: number) => {
-      ctx.clearRect(0, 0, size, size);
-      const targetP = hovered && motionRef.current ? 1 : 0;
-      progress += (targetP - progress) * 0.12;
-
-      const cx = size / 2;
-      const cy = size / 2;
-
-      for (let i = 0; i < dots.length; i += 1) {
-        const d = dots[i];
-        const angle =
-          d.baseAngle + t * 0.00055 * (i % 2 === 0 ? 1 : -0.7) * (0.3 + progress * 1.4);
-        const radialLift =
-          d.baseR + progress * (4.5 + Math.sin(t * 0.004 + d.phase) * 2.2);
-        let tx = cx + Math.cos(angle) * radialLift;
-        let ty = cy + Math.sin(angle) * radialLift;
-
-        if (hovered && motionRef.current) {
-          const dx = tx - pointer.x;
-          const dy = ty - pointer.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 30 && dist > 0.1) {
-            const f = (1 - dist / 30) * 7.5;
-            tx += (dx / dist) * f;
-            ty += (dy / dist) * f;
-          }
-        }
-
-        d.x += (tx - d.x) * 0.18;
-        d.y += (ty - d.y) * 0.18;
-
-        const depthScale = 1 + Math.sin(t * 0.003 + d.phase) * 0.35 * progress;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, d.size * depthScale, 0, Math.PI * 2);
-        ctx.fillStyle = progress > 0.15 ? accentColor : '#CBD5E1';
-        ctx.globalAlpha = 0.25 + progress * 0.65;
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-
-      if (hovered || progress > 0.02) {
-        rafId = requestAnimationFrame(render);
-      } else {
-        rafId = null;
-      }
-    };
-
-    render(0);
-
-    const onEnter = () => {
-      hovered = true;
-      if (rafId === null) {
-        rafId = requestAnimationFrame(render);
-      }
-    };
-
-    const onMove = (e: MouseEvent) => {
-      if (!motionRef.current) return;
-      const cRect = canvas.getBoundingClientRect();
-      if (cRect.width > 0 && cRect.height > 0) {
-        pointer.x = ((e.clientX - cRect.left) / cRect.width) * size;
-        pointer.y = ((e.clientY - cRect.top) / cRect.height) * size;
-      }
-    };
-
-    const onLeave = () => {
-      hovered = false;
-    };
-
-    cardEl.addEventListener('mouseenter', onEnter);
-    cardEl.addEventListener('mousemove', onMove);
-    cardEl.addEventListener('mouseleave', onLeave);
-
-    return () => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      cardEl.removeEventListener('mouseenter', onEnter);
-      cardEl.removeEventListener('mousemove', onMove);
-      cardEl.removeEventListener('mouseleave', onLeave);
-    };
-  }, [accentColor]);
 
   return (
     <motion.div
-      ref={cardRef}
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: Math.min(index * 0.05, 0.3) }}
       viewport={{ once: true }}
       className={`bg-white rounded-3xl overflow-hidden border border-gray-200/80 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col group ${className}`}
     >
-      {/* Top Section with Circular Border Photo + subtle 3D dot halo */}
+      {/* Top Section with Circular Border Photo */}
       <div className="pt-8 pb-2 px-6 flex justify-center">
-        <div className="relative isolate flex items-center justify-center">
-          <canvas
-            ref={haloCanvasRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-4 w-[calc(100%+32px)] h-[calc(100%+32px)] z-0 opacity-75 group-hover:opacity-100 transition-opacity duration-250"
-          />
-          <div className="relative z-10 w-32 h-32 rounded-full p-1 bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-600 shadow-md group-hover:scale-105 transition-transform duration-300">
+        <div className="relative flex items-center justify-center">
+          <div className="relative w-32 h-32 rounded-full p-1 bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-600 shadow-md group-hover:scale-105 transition-transform duration-300">
             <div className="w-full h-full rounded-full overflow-hidden bg-gray-100 border-2 border-white flex items-center justify-center">
               {photo ? (
                 <ImageWithFallback
                   src={photo}
                   fallbackSrc={fallbackPhoto}
                   alt={name}
-                  className={`w-full h-full object-cover ${alumni.objectPosition || 'object-center'}`}
+                  className={`w-full h-full object-cover ${alumni.objectPosition || "object-center"}`}
                 />
               ) : (
                 <div className="w-full h-full bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center text-white text-3xl font-bold">

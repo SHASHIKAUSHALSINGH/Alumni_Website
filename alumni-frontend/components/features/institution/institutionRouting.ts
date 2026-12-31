@@ -19,19 +19,27 @@ export const INSTITUTION_SLUG_TO_KEY: Record<InstitutionSlug, InstitutionKey> = 
 
 export const INSTITUTION_DISPLAY_META: Record<
   InstitutionSlug,
-  { name: string; shortName: string; contactEmail: string; establishedYear: number }
+  {
+    name: string;
+    shortName: string;
+    contactEmail: string;
+    establishedYear: number;
+    institutionCode: string;
+  }
 > = {
   'sbp-azamgarh': {
     name: 'Savitri Bai Phule Government Polytechnic, Azamgarh',
-    shortName: 'SBP Govt Polytechnic Azamgarh',
+    shortName: 'SBP GP Azamgarh',
     contactEmail: 'sbpgpazamgarh@gmail.com',
     establishedYear: 1963,
+    institutionCode: '4411',
   },
   'gp-bhilihili': {
     name: 'Government Polytechnic Bhilihili, Azamgarh',
-    shortName: 'Govt Polytechnic Bhilihili, Azamgarh',
+    shortName: 'GP Bhilihili',
     contactEmail: 'gpazamgarh.bhilihili@gmail.com',
     establishedYear: 2010,
+    institutionCode: '4448',
   },
 };
 

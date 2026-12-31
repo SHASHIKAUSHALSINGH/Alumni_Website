@@ -7,6 +7,14 @@ const {
   pickSort,
   isIgnorableToken
 } = require('../../src/utils/query');
+const {
+  extractEmployerRaw,
+  extractCityRaw,
+  normalizeEmployer,
+  normalizeCity,
+  buildNormalizedCompanyRegex,
+  buildNormalizedCityRegex
+} = require('../../src/utils/normalization');
 const { publicAlumniFilter, sanitizePublicAlumni } = require('../../src/services/visibility');
 
 describe('Phone utility (1.11)', () => {
@@ -119,10 +127,11 @@ describe('Query utility (1.4 / Phase 3 / Phase 19)', () => {
 });
 
 describe('Public visibility rules (1.3 / 1.12)', () => {
-  test('builds filter excluding non-approved and hidden/archived records while keeping legacy docs without visibilityStatus', () => {
+  test('builds filter excluding non-approved, rejected/pending approvalStatus, and hidden/archived records while keeping legacy docs', () => {
     const filter = publicAlumniFilter();
     expect(filter).toEqual({
       status: 'approved',
+      approvalStatus: { $nin: ['PENDING', 'UNDER_REVIEW', 'CORRECTION_REQUIRED', 'REJECTED'] },
       visibilityStatus: { $nin: ['HIDDEN', 'ARCHIVED'] }
     });
   });
@@ -184,5 +193,55 @@ describe('Public visibility rules (1.3 / 1.12)', () => {
     expect(sanitized.currentLocation).toBeUndefined();
     expect(sanitized.linkedin).toBeUndefined();
     expect(sanitized.linkedinProfile).toBeUndefined();
+  });
+});
+
+describe('Normalization utility (employer & city consistency)', () => {
+  test('extracts employer and city consistently from current* and legacy fields', () => {
+    expect(extractEmployerRaw({ company: 'Old Co', currentCompany: 'New Co' })).toBe('New Co');
+    expect(extractEmployerRaw({ companyName: 'Legacy Co' })).toBe('Legacy Co');
+    expect(extractCityRaw({ location: 'Lucknow', currentCity: 'Gurugram' })).toBe('Gurugram');
+    expect(extractCityRaw({ currentLocation: 'Noida, UP' })).toBe('Noida, UP');
+  });
+
+  test('normalizes whitespace, casing, and trailing punctuation without merging distinct entities', () => {
+    expect(normalizeEmployer('  JSW Steel Ltd.  ')).toEqual({
+      key: 'jsw steel ltd',
+      display: 'JSW Steel Ltd'
+    });
+    expect(normalizeEmployer('JSW Steel Ltd')).toEqual({
+      key: 'jsw steel ltd',
+      display: 'JSW Steel Ltd'
+    });
+    expect(normalizeEmployer('Tata Steel Ltd')).not.toEqual(
+      normalizeEmployer('Tata Motors Ltd')
+    );
+    expect(normalizeEmployer('N/A')).toBeNull();
+    expect(normalizeEmployer('---')).toBeNull();
+  });
+
+  test('normalizes primary city token cleanly', () => {
+    expect(normalizeCity('  Gurugram, Haryana  ')).toEqual({
+      key: 'gurugram',
+      display: 'Gurugram'
+    });
+    expect(normalizeCity('Ranchi • Jharkhand')).toEqual({
+      key: 'ranchi',
+      display: 'Ranchi'
+    });
+    expect(normalizeCity('n/a')).toBeNull();
+  });
+
+  test('builds normalized regexes matching punctuation variants safely', () => {
+    const companyRx = buildNormalizedCompanyRegex('JSW Steel Ltd');
+    expect(companyRx.test('JSW Steel Ltd')).toBe(true);
+    expect(companyRx.test('jsw steel ltd.')).toBe(true);
+    expect(companyRx.test('  JSW   Steel Ltd,  ')).toBe(true);
+    expect(companyRx.test('JSW Steel Holdings')).toBe(false);
+
+    const cityRx = buildNormalizedCityRegex('Gurugram');
+    expect(cityRx.test('Gurugram')).toBe(true);
+    expect(cityRx.test('gurugram, India')).toBe(true);
+    expect(cityRx.test('New Gurugram')).toBe(false);
   });
 });

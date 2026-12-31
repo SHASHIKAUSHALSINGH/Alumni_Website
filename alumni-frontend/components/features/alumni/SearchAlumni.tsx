@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import Link from "next/link";
 import {
   Search,
   ChevronLeft,
@@ -9,11 +10,14 @@ import {
   Users,
   Loader2,
   X,
+  UserPlus,
 } from "lucide-react";
 import { ApiError, alumniApi } from "@/lib/api";
-import { t } from "@/lib/i18n";
 import AlumniCard from "@/components/common/AlumniCard";
-import AntigravityHeroField from "@/components/features/alumni/AntigravityHeroField";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { SearchableFilterCombobox } from "@/components/ui/searchable-combobox";
 import { useDirectoryParams } from "@/hooks/useDirectoryParams";
 import type { Alumni, DirectoryFilters } from "@/types";
 
@@ -63,7 +67,6 @@ export default function SearchAlumni() {
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [motionEnabled, setMotionEnabled] = useState(true);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const requestIdRef = useRef(0);
@@ -137,7 +140,7 @@ export default function SearchAlumni() {
             page: params.page,
             limit: ITEMS_PER_PAGE,
           },
-          { signal },
+          { signal }
         );
 
         if (reqId !== requestIdRef.current) return;
@@ -149,7 +152,7 @@ export default function SearchAlumni() {
             page: params.page,
             pages: 0,
             limit: ITEMS_PER_PAGE,
-          },
+          }
         );
         if (response.filters) {
           setFilterOptions(response.filters);
@@ -183,7 +186,7 @@ export default function SearchAlumni() {
       params.availableForReferrals,
       params.sortBy,
       params.page,
-    ],
+    ]
   );
 
   useEffect(() => {
@@ -195,7 +198,7 @@ export default function SearchAlumni() {
   const handleInstitutionChange = (nextInst: string) => {
     updateParams(
       { institution: nextInst, department: "" },
-      { historyMode: "replace", resetPage: true },
+      { historyMode: "replace", resetPage: true }
     );
   };
 
@@ -211,7 +214,7 @@ export default function SearchAlumni() {
   const matchedDepartmentOption = filterOptions.departments.find(
     (d) =>
       d.slug.toLowerCase() === params.department.toLowerCase() ||
-      d.name.toLowerCase() === params.department.toLowerCase(),
+      d.name.toLowerCase() === params.department.toLowerCase()
   );
   const resolvedDepartmentSelectValue = matchedDepartmentOption
     ? matchedDepartmentOption.slug
@@ -220,7 +223,7 @@ export default function SearchAlumni() {
   const matchedInstitutionOption = filterOptions.institutions.find(
     (i) =>
       i.slug.toLowerCase() === params.institution.toLowerCase() ||
-      i._id === params.institution,
+      i._id === params.institution
   );
   const resolvedInstitutionSelectValue = matchedInstitutionOption
     ? matchedInstitutionOption.slug
@@ -236,7 +239,7 @@ export default function SearchAlumni() {
   ].filter(Boolean).length;
 
   const hasActiveFilters = Boolean(
-    params.q || sidebarFilterCount > 0 || params.sortBy || inputQuery.trim(),
+    params.q || sidebarFilterCount > 0 || params.sortBy || inputQuery.trim()
   );
 
   const hasFilterChips = Boolean(
@@ -249,11 +252,14 @@ export default function SearchAlumni() {
       params.company
   );
 
-  const batchesCount = filterOptions.graduationYears.length;
-  const companiesCount = filterOptions.companies?.length || 0;
-  const thirdMetricValue =
-    companiesCount > 0 ? companiesCount : filterOptions.departments.length;
-  const thirdMetricLabel = companiesCount > 0 ? "Companies" : "Departments";
+  const registerHref = params.institution
+    ? `/register?institution=${encodeURIComponent(params.institution)}`
+    : "/register";
+
+  const selectClass = (isMobileDrawer: boolean) =>
+    `clean-select w-full ${
+      isMobileDrawer ? "h-10 text-sm" : "h-9 text-xs"
+    } px-3 rounded-md bg-white border border-slate-200 text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-700 focus:border-blue-700 transition-colors cursor-pointer`;
 
   const renderFilterControls = (idPrefix: string, isMobileDrawer: boolean) => (
     <div className="space-y-4">
@@ -261,7 +267,7 @@ export default function SearchAlumni() {
       <div>
         <label
           htmlFor={`${idPrefix}-institution`}
-          className="block text-xs font-medium text-zinc-600 mb-1.5"
+          className="block text-xs font-medium text-slate-600 mb-1.5"
         >
           Institution
         </label>
@@ -270,9 +276,7 @@ export default function SearchAlumni() {
           aria-label="Filter by institution"
           value={resolvedInstitutionSelectValue}
           onChange={(e) => handleInstitutionChange(e.target.value)}
-          className={`clean-select w-full ${
-            isMobileDrawer ? "h-10 text-sm" : "h-9 text-xs"
-          } px-3 rounded-lg bg-zinc-50/70 border border-zinc-200 text-zinc-900 focus:outline-none focus:bg-white focus:border-zinc-900 transition-colors cursor-pointer`}
+          className={selectClass(isMobileDrawer)}
         >
           <option value="">All Institutions</option>
           {params.institution && !matchedInstitutionOption && (
@@ -290,7 +294,7 @@ export default function SearchAlumni() {
       <div>
         <label
           htmlFor={`${idPrefix}-department`}
-          className="block text-xs font-medium text-zinc-600 mb-1.5"
+          className="block text-xs font-medium text-slate-600 mb-1.5"
         >
           Department
         </label>
@@ -301,9 +305,7 @@ export default function SearchAlumni() {
           onChange={(e) =>
             updateParams({ department: e.target.value }, { resetPage: true })
           }
-          className={`clean-select w-full ${
-            isMobileDrawer ? "h-10 text-sm" : "h-9 text-xs"
-          } px-3 rounded-lg bg-zinc-50/70 border border-zinc-200 text-zinc-900 focus:outline-none focus:bg-white focus:border-zinc-900 transition-colors cursor-pointer`}
+          className={selectClass(isMobileDrawer)}
         >
           <option value="">All Departments</option>
           {params.department && !matchedDepartmentOption && (
@@ -321,7 +323,7 @@ export default function SearchAlumni() {
       <div>
         <label
           htmlFor={`${idPrefix}-batch`}
-          className="block text-xs font-medium text-zinc-600 mb-1.5"
+          className="block text-xs font-medium text-slate-600 mb-1.5"
         >
           Batch
         </label>
@@ -332,9 +334,7 @@ export default function SearchAlumni() {
           onChange={(e) =>
             updateParams({ batch: e.target.value }, { resetPage: true })
           }
-          className={`clean-select w-full ${
-            isMobileDrawer ? "h-10 text-sm" : "h-9 text-xs"
-          } px-3 rounded-lg bg-zinc-50/70 border border-zinc-200 text-zinc-900 focus:outline-none focus:bg-white focus:border-zinc-900 transition-colors cursor-pointer`}
+          className={selectClass(isMobileDrawer)}
         >
           <option value="">All Batches</option>
           {params.batch &&
@@ -353,7 +353,7 @@ export default function SearchAlumni() {
       <div>
         <label
           htmlFor={`${idPrefix}-sector`}
-          className="block text-xs font-medium text-zinc-600 mb-1.5"
+          className="block text-xs font-medium text-slate-600 mb-1.5"
         >
           Sector
         </label>
@@ -364,12 +364,10 @@ export default function SearchAlumni() {
           onChange={(e) =>
             updateParams(
               { employmentSector: e.target.value },
-              { resetPage: true },
+              { resetPage: true }
             )
           }
-          className={`clean-select w-full ${
-            isMobileDrawer ? "h-10 text-sm" : "h-9 text-xs"
-          } px-3 rounded-lg bg-zinc-50/70 border border-zinc-200 text-zinc-900 focus:outline-none focus:bg-white focus:border-zinc-900 transition-colors cursor-pointer`}
+          className={selectClass(isMobileDrawer)}
         >
           <option value="">All Sectors</option>
           {Object.entries(SECTOR_LABELS).map(([key, label]) => (
@@ -380,223 +378,120 @@ export default function SearchAlumni() {
         </select>
       </div>
 
-      {/* City */}
-      {filterOptions.cities?.length || params.city ? (
-        <div>
-          <label
-            htmlFor={`${idPrefix}-city`}
-            className="block text-xs font-medium text-zinc-600 mb-1.5"
-          >
-            City
-          </label>
-          <select
-            id={`${idPrefix}-city`}
-            aria-label="Filter by city"
-            value={params.city}
-            onChange={(e) =>
-              updateParams({ city: e.target.value }, { resetPage: true })
-            }
-            className={`clean-select w-full ${
-              isMobileDrawer ? "h-10 text-sm" : "h-9 text-xs"
-            } px-3 rounded-lg bg-zinc-50/70 border border-zinc-200 text-zinc-900 focus:outline-none focus:bg-white focus:border-zinc-900 transition-colors cursor-pointer`}
-          >
-            <option value="">All Cities</option>
-            {params.city &&
-              !(filterOptions.cities || []).includes(params.city) && (
-                <option value={params.city}>{params.city}</option>
-              )}
-            {(filterOptions.cities || []).map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
+      {/* Searchable City Combobox */}
+      {(filterOptions.cities?.length || params.city) ? (
+        <SearchableFilterCombobox
+          id={`${idPrefix}-city`}
+          label="City"
+          ariaLabel="Filter by city"
+          allLabel="All Cities"
+          searchPlaceholder="Search city..."
+          value={params.city}
+          options={filterOptions.cities || []}
+          onChange={(nextCity) =>
+            updateParams({ city: nextCity }, { resetPage: true })
+          }
+        />
       ) : null}
 
-      {/* Company */}
-      {filterOptions.companies?.length || params.company ? (
-        <div>
-          <label
-            htmlFor={`${idPrefix}-company`}
-            className="block text-xs font-medium text-zinc-600 mb-1.5"
-          >
-            Company
-          </label>
-          <select
-            id={`${idPrefix}-company`}
-            aria-label="Filter by company"
-            value={params.company}
-            onChange={(e) =>
-              updateParams({ company: e.target.value }, { resetPage: true })
-            }
-            className={`clean-select w-full ${
-              isMobileDrawer ? "h-10 text-sm" : "h-9 text-xs"
-            } px-3 rounded-lg bg-zinc-50/70 border border-zinc-200 text-zinc-900 focus:outline-none focus:bg-white focus:border-zinc-900 transition-colors cursor-pointer`}
-          >
-            <option value="">All Companies</option>
-            {params.company &&
-              !(filterOptions.companies || []).includes(params.company) && (
-                <option value={params.company}>{params.company}</option>
-              )}
-            {(filterOptions.companies || []).slice(0, 60).map((comp) => (
-              <option key={comp} value={comp}>
-                {comp}
-              </option>
-            ))}
-          </select>
-        </div>
+      {/* Searchable Company Combobox (all normalized employers, no 60-item cap) */}
+      {(filterOptions.companies?.length || params.company) ? (
+        <SearchableFilterCombobox
+          id={`${idPrefix}-company`}
+          label="Company"
+          ariaLabel="Filter by company"
+          allLabel="All Companies"
+          searchPlaceholder="Search company..."
+          value={params.company}
+          options={filterOptions.companies || []}
+          onChange={(nextCompany) =>
+            updateParams({ company: nextCompany }, { resetPage: true })
+          }
+        />
       ) : null}
-
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-zinc-950 flex flex-col">
-      {/* Hero Section with Interactive 3D Antigravity Dot Field */}
-      <section className="relative bg-white border-b border-zinc-200/90 overflow-hidden">
-        <AntigravityHeroField motionEnabled={motionEnabled} />
-
-        {/* Soft radial vignette so text stays crisp over moving dots */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "radial-gradient(ellipse 70% 80% at 24% 48%, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.55) 55%, rgba(255,255,255,0.12) 100%)",
-          }}
-        />
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 sm:pt-12 sm:pb-10">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/90 border border-zinc-200/90 shadow-2xs mb-4">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span className="text-xs font-medium text-zinc-700">
-                  {hasLoadedOnce && !error
-                    ? `${pagination.total} Verified Alumni${
-                        batchesCount > 0 ? ` · ${batchesCount} Batches` : ""
-                      }`
-                    : "Verified Alumni Directory"}
-                </span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950">
-                {t("search.title")}
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+      {/* Compact Institutional Directory Header */}
+      <section className="bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
+                Alumni Directory
               </h1>
-              <p className="mt-2.5 text-sm sm:text-base text-zinc-600 leading-relaxed max-w-xl">
-                {t("search.subtitle")} Move your cursor across the header or
-                hover over any profile card to interact with the 3D dot field.
+              <p className="mt-1 text-sm text-slate-600">
+                Search verified graduates from Savitri Bai Phule GP and GP
+                Bhilihili by name, batch, branch, role, company, or city.
               </p>
-            </div>
-
-            {/* Compact Metrics + 3D Field Control */}
-            <div className="flex flex-wrap items-center gap-3 sm:gap-5">
-              <div className="flex items-center gap-5 px-4 py-2.5 rounded-xl bg-white/90 backdrop-blur-sm border border-zinc-200/90">
-                <div>
-                  <div className="font-mono text-lg font-semibold text-zinc-950 leading-none">
-                    {hasLoadedOnce && !error ? pagination.total : "—"}
-                  </div>
-                  <div className="text-[11px] text-zinc-500 mt-1">
-                    Total Alumni
-                  </div>
-                </div>
-                <div className="w-px h-7 bg-zinc-200" />
-                <div>
-                  <div className="font-mono text-lg font-semibold text-zinc-950 leading-none">
-                    {batchesCount > 0 ? batchesCount : "—"}
-                  </div>
-                  <div className="text-[11px] text-zinc-500 mt-1">Batches</div>
-                </div>
-                <div className="w-px h-7 bg-zinc-200" />
-                <div>
-                  <div className="font-mono text-lg font-semibold text-zinc-950 leading-none">
-                    {thirdMetricValue > 0 ? thirdMetricValue : "—"}
-                  </div>
-                  <div className="text-[11px] text-zinc-500 mt-1">
-                    {thirdMetricLabel}
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setMotionEnabled((prev) => !prev)}
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white/90 backdrop-blur-sm border border-zinc-200/90 hover:border-zinc-300 text-xs font-medium text-zinc-700 transition-colors cursor-pointer"
-                title="Toggle 3D Antigravity dot physics"
-              >
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    motionEnabled ? "bg-blue-600" : "bg-zinc-400"
-                  }`}
-                />
-                <span>{motionEnabled ? "3D Dots: On" : "3D Dots: Off"}</span>
-              </button>
             </div>
           </div>
 
-          {/* Unified Command Search Bar */}
-          <div className="mt-7 flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                aria-label="Search alumni"
-                placeholder="Search by name, role, company, department, or city..."
-                value={inputQuery}
-                onChange={(e) => setInputQuery(e.target.value)}
-                className="w-full h-11 pl-10 pr-20 rounded-xl bg-white border border-zinc-300/90 text-sm text-zinc-950 placeholder:text-zinc-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-zinc-950/10 focus:border-zinc-900 transition-all"
-              />
-              <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                {isLoading && (
-                  <Loader2
-                    className="w-4 h-4 text-blue-600 animate-spin"
-                    aria-hidden="true"
-                  />
-                )}
-                {inputQuery.length > 0 && (
-                  <button
-                    type="button"
-                    aria-label="Clear search input"
-                    onClick={() => {
-                      setInputQuery("");
-                      updateParams({ q: "" }, { resetPage: true });
-                      searchInputRef.current?.focus();
-                    }}
-                    className="p-1 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[11px] font-mono text-zinc-400 bg-zinc-50 border border-zinc-200 rounded">
-                  /
-                </kbd>
-              </div>
+          {/* Unified Search Input */}
+          <div className="mt-5 relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Input
+              ref={searchInputRef}
+              type="text"
+              aria-label="Search alumni"
+              placeholder="Search by name, batch, role, company, department, or city..."
+              value={inputQuery}
+              onChange={(e) => setInputQuery(e.target.value)}
+              className="w-full h-11 pl-10 pr-20 rounded-lg bg-white border-slate-300 text-sm text-slate-950 placeholder:text-slate-400 shadow-none focus-visible:ring-2 focus-visible:ring-blue-700/20 focus-visible:border-blue-700"
+            />
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+              {isLoading && (
+                <Loader2
+                  className="w-4 h-4 text-blue-700 animate-spin"
+                  aria-hidden="true"
+                />
+              )}
+              {inputQuery.length > 0 && (
+                <button
+                  type="button"
+                  aria-label="Clear search input"
+                  onClick={() => {
+                    setInputQuery("");
+                    updateParams({ q: "" }, { resetPage: true });
+                    searchInputRef.current?.focus();
+                  }}
+                  className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[11px] font-mono text-slate-400 bg-slate-50 border border-slate-200 rounded">
+                /
+              </kbd>
             </div>
           </div>
         </div>
       </section>
 
       {/* Main Directory Workspace */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7">
-        <div className="flex flex-col lg:flex-row gap-7 items-start">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
           {/* Desktop Sticky Filter Sidebar */}
-          <aside className="hidden lg:block w-64 shrink-0 sticky top-22 bg-white rounded-2xl border border-zinc-200/90 p-5">
-            <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-zinc-100">
+          <aside className="hidden lg:block w-64 shrink-0 sticky top-24 bg-white rounded-xl border border-slate-200 p-5">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-zinc-700" />
-                <h2 className="text-sm font-semibold text-zinc-950">Filters</h2>
+                <SlidersHorizontal className="w-4 h-4 text-slate-700" />
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Filters
+                </h2>
                 {sidebarFilterCount > 0 && (
-                  <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-full bg-zinc-950 text-white leading-none">
+                  <Badge className="px-1.5 py-0 text-[11px] font-mono bg-slate-900 text-white hover:bg-slate-900">
                     {sidebarFilterCount}
-                  </span>
+                  </Badge>
                 )}
               </div>
               {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={handleClearAll}
-                  className="text-xs font-medium text-zinc-500 hover:text-zinc-950 transition-colors cursor-pointer"
+                  className="text-xs font-medium text-blue-700 hover:underline cursor-pointer"
                 >
                   Clear filters
                 </button>
@@ -606,78 +501,78 @@ export default function SearchAlumni() {
             {renderFilterControls("desktop", false)}
           </aside>
 
-          {/* Main Results Column */}
+          {/* Results Column */}
           <section className="flex-1 min-w-0 w-full">
-            {/* Results Toolbar */}
+            {/* Single Matching-Results Count & Sort Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-2.5">
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setMobileFiltersOpen(true)}
-                  className="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-zinc-200 text-xs font-medium text-zinc-800 hover:bg-zinc-50 cursor-pointer"
+                  className="lg:hidden h-8 px-3 text-xs bg-white border-slate-200 text-slate-800 shadow-none"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span>Filters</span>
                   {sidebarFilterCount > 0 && (
-                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-zinc-950 text-white">
+                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-slate-900 text-white">
                       {sidebarFilterCount}
                     </span>
                   )}
-                </button>
+                </Button>
 
                 {!isLoading && !error && hasLoadedOnce && (
-                  <p className="text-sm text-zinc-600">
+                  <p className="text-sm text-slate-600 tabular-nums">
                     Showing{" "}
-                    <span className="font-semibold text-zinc-950">
+                    <span className="font-semibold text-slate-950">
                       {alumni.length}
                     </span>{" "}
                     of{" "}
-                    <span className="font-semibold text-zinc-950">
+                    <span className="font-semibold text-slate-950">
                       {pagination.total}
                     </span>{" "}
-                    alumni
+                    {hasFilterChips ? "matching alumni" : "alumni"}
                   </p>
                 )}
                 {isLoading && (
-                  <p className="text-sm text-zinc-500">Loading...</p>
+                  <p className="text-sm text-slate-500">Loading alumni...</p>
                 )}
               </div>
 
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1.5">
-                  <label
-                    htmlFor="sort-select"
-                    className="text-xs text-zinc-500 hidden sm:inline"
-                  >
-                    Sort:
-                  </label>
-                  <select
-                    id="sort-select"
-                    aria-label="Sort alumni"
-                    value={params.sortBy}
-                    onChange={(e) =>
-                      updateParams(
-                        { sortBy: e.target.value },
-                        { resetPage: true },
-                      )
-                    }
-                    className="clean-select h-8 px-2.5 rounded-lg bg-white border border-zinc-200 text-xs font-medium text-zinc-800 focus:outline-none focus:border-zinc-900 cursor-pointer"
-                  >
-                    <option value="">Default</option>
-                    <option value="name:asc">Name (A–Z)</option>
-                    <option value="passoutYear:desc">Batch (Newest)</option>
-                    <option value="passoutYear:asc">Batch (Oldest)</option>
-                    <option value="createdAt:desc">Recently Added</option>
-                  </select>
-                </div>
+                <label
+                  htmlFor="sort-select"
+                  className="text-xs text-slate-500 hidden sm:inline"
+                >
+                  Sort:
+                </label>
+                <select
+                  id="sort-select"
+                  aria-label="Sort alumni"
+                  value={params.sortBy}
+                  onChange={(e) =>
+                    updateParams({ sortBy: e.target.value }, { resetPage: true })
+                  }
+                  className="clean-select h-8 px-2.5 rounded-md bg-white border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-700 cursor-pointer"
+                >
+                  <option value="">Default</option>
+                  <option value="name:asc">Name (A–Z)</option>
+                  <option value="passoutYear:desc">Batch (Newest)</option>
+                  <option value="passoutYear:asc">Batch (Oldest)</option>
+                  <option value="createdAt:desc">Recently Added</option>
+                </select>
               </div>
             </div>
 
-            {/* Active Filter Pills Row */}
+            {/* Active Filter Chips */}
             {hasFilterChips && (
               <div className="flex flex-wrap items-center gap-2 mb-4">
                 {params.q && (
-                  <span className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-white border border-zinc-200 text-xs font-medium text-zinc-700 shadow-2xs">
+                  <Badge
+                    variant="secondary"
+                    className="gap-1.5 pl-2.5 pr-1.5 py-1 bg-white border border-slate-200 text-slate-700 font-medium hover:bg-white"
+                  >
                     <span>Search: &ldquo;{params.q}&rdquo;</span>
                     <button
                       type="button"
@@ -686,18 +581,20 @@ export default function SearchAlumni() {
                         setInputQuery("");
                         updateParams({ q: "" }, { resetPage: true });
                       }}
-                      className="p-0.5 rounded-full hover:bg-zinc-100 text-zinc-400 hover:text-zinc-800 cursor-pointer"
+                      className="p-0.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-800 cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
-                  </span>
+                  </Badge>
                 )}
 
                 {params.institution && (
-                  <span className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-white border border-zinc-200 text-xs font-medium text-zinc-700 shadow-2xs">
+                  <Badge
+                    variant="secondary"
+                    className="gap-1.5 pl-2.5 pr-1.5 py-1 bg-white border border-slate-200 text-slate-700 font-medium hover:bg-white"
+                  >
                     <span>
-                      {matchedInstitutionOption?.shortName ||
-                        params.institution}
+                      {matchedInstitutionOption?.shortName || params.institution}
                     </span>
                     <button
                       type="button"
@@ -705,15 +602,18 @@ export default function SearchAlumni() {
                       onClick={() =>
                         updateParams({ institution: "" }, { resetPage: true })
                       }
-                      className="p-0.5 rounded-full hover:bg-zinc-100 text-zinc-400 hover:text-zinc-800 cursor-pointer"
+                      className="p-0.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-800 cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
-                  </span>
+                  </Badge>
                 )}
 
                 {params.department && (
-                  <span className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-white border border-zinc-200 text-xs font-medium text-zinc-700 shadow-2xs">
+                  <Badge
+                    variant="secondary"
+                    className="gap-1.5 pl-2.5 pr-1.5 py-1 bg-white border border-slate-200 text-slate-700 font-medium hover:bg-white"
+                  >
                     <span>
                       {matchedDepartmentOption?.name || params.department}
                     </span>
@@ -723,15 +623,18 @@ export default function SearchAlumni() {
                       onClick={() =>
                         updateParams({ department: "" }, { resetPage: true })
                       }
-                      className="p-0.5 rounded-full hover:bg-zinc-100 text-zinc-400 hover:text-zinc-800 cursor-pointer"
+                      className="p-0.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-800 cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
-                  </span>
+                  </Badge>
                 )}
 
                 {params.batch && (
-                  <span className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-white border border-zinc-200 text-xs font-medium text-zinc-700 shadow-2xs">
+                  <Badge
+                    variant="secondary"
+                    className="gap-1.5 pl-2.5 pr-1.5 py-1 bg-white border border-slate-200 text-slate-700 font-medium hover:bg-white"
+                  >
                     <span>Batch {params.batch}</span>
                     <button
                       type="button"
@@ -739,15 +642,18 @@ export default function SearchAlumni() {
                       onClick={() =>
                         updateParams({ batch: "" }, { resetPage: true })
                       }
-                      className="p-0.5 rounded-full hover:bg-zinc-100 text-zinc-400 hover:text-zinc-800 cursor-pointer"
+                      className="p-0.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-800 cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
-                  </span>
+                  </Badge>
                 )}
 
                 {params.employmentSector && (
-                  <span className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-white border border-zinc-200 text-xs font-medium text-zinc-700 shadow-2xs">
+                  <Badge
+                    variant="secondary"
+                    className="gap-1.5 pl-2.5 pr-1.5 py-1 bg-white border border-slate-200 text-slate-700 font-medium hover:bg-white"
+                  >
                     <span>
                       {SECTOR_LABELS[params.employmentSector] ||
                         params.employmentSector}
@@ -758,18 +664,21 @@ export default function SearchAlumni() {
                       onClick={() =>
                         updateParams(
                           { employmentSector: "" },
-                          { resetPage: true },
+                          { resetPage: true }
                         )
                       }
-                      className="p-0.5 rounded-full hover:bg-zinc-100 text-zinc-400 hover:text-zinc-800 cursor-pointer"
+                      className="p-0.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-800 cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
-                  </span>
+                  </Badge>
                 )}
 
                 {params.city && (
-                  <span className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-white border border-zinc-200 text-xs font-medium text-zinc-700 shadow-2xs">
+                  <Badge
+                    variant="secondary"
+                    className="gap-1.5 pl-2.5 pr-1.5 py-1 bg-white border border-slate-200 text-slate-700 font-medium hover:bg-white"
+                  >
                     <span>City: {params.city}</span>
                     <button
                       type="button"
@@ -777,15 +686,18 @@ export default function SearchAlumni() {
                       onClick={() =>
                         updateParams({ city: "" }, { resetPage: true })
                       }
-                      className="p-0.5 rounded-full hover:bg-zinc-100 text-zinc-400 hover:text-zinc-800 cursor-pointer"
+                      className="p-0.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-800 cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
-                  </span>
+                  </Badge>
                 )}
 
                 {params.company && (
-                  <span className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-white border border-zinc-200 text-xs font-medium text-zinc-700 shadow-2xs">
+                  <Badge
+                    variant="secondary"
+                    className="gap-1.5 pl-2.5 pr-1.5 py-1 bg-white border border-slate-200 text-slate-700 font-medium hover:bg-white"
+                  >
                     <span>Company: {params.company}</span>
                     <button
                       type="button"
@@ -793,49 +705,74 @@ export default function SearchAlumni() {
                       onClick={() =>
                         updateParams({ company: "" }, { resetPage: true })
                       }
-                      className="p-0.5 rounded-full hover:bg-zinc-100 text-zinc-400 hover:text-zinc-800 cursor-pointer"
+                      className="p-0.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-800 cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>
-                  </span>
+                  </Badge>
                 )}
 
                 <button
                   type="button"
                   onClick={handleClearAll}
-                  className="text-xs font-medium text-zinc-500 hover:text-zinc-950 ml-1 underline underline-offset-2 cursor-pointer"
+                  className="text-xs font-medium text-blue-700 hover:underline ml-1 cursor-pointer"
                 >
                   Reset all
                 </button>
               </div>
             )}
 
-            {/* Outage / Error State */}
+            {/* Error / Outage State */}
             {!isLoading && error && (
               <div
                 role="alert"
-                className="bg-red-50/90 border border-red-200 rounded-2xl p-8 text-center mb-6"
+                className="bg-red-50 border border-red-200 rounded-xl p-8 text-center mb-6"
               >
                 <p className="text-sm font-medium text-red-700 mb-4">{error}</p>
-                <button
+                <Button
                   type="button"
+                  size="sm"
                   onClick={() => void executeSearch()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-950 text-white text-xs font-medium hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="bg-slate-900 hover:bg-slate-800 text-white"
                 >
                   Retry
-                </button>
+                </Button>
               </div>
             )}
 
-            {/* Loading State */}
+            {/* Layout-Stable Skeleton Grid (matches AlumniCard geometry) */}
             {isLoading && alumni.length === 0 && !error && (
-              <div className="bg-white rounded-2xl border border-zinc-200/90 p-14 text-center">
-                <Loader2 className="w-8 h-8 text-zinc-700 animate-spin mx-auto" />
-                <p className="mt-3 text-sm text-zinc-500">Loading alumni...</p>
+              <div
+                role="status"
+                aria-label="Loading alumni"
+                className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"
+              >
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-3xl border border-slate-200/80 bg-white overflow-hidden flex flex-col animate-pulse"
+                  >
+                    <div className="pt-8 pb-2 px-6 flex justify-center">
+                      <div className="w-32 h-32 rounded-full bg-slate-200" />
+                    </div>
+                    <div className="p-6 pt-3 flex-1 flex flex-col items-center">
+                      <div className="flex items-center justify-center gap-2 mb-3">
+                        <div className="h-5 w-24 rounded-full bg-slate-200" />
+                        <div className="h-5 w-28 rounded-full bg-slate-100" />
+                      </div>
+                      <div className="h-6 w-40 rounded-md bg-slate-200 mb-2" />
+                      <div className="h-4 w-32 rounded bg-slate-100 mb-1.5" />
+                      <div className="h-4 w-28 rounded bg-slate-100" />
+                      <div className="mt-6 pt-5 border-t border-slate-100 w-full">
+                        <div className="h-10 w-full rounded-xl bg-slate-100" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
 
-            {/* Alumni Grid (keeps existing AlumniCard intact) */}
+            {/* Alumni Cards Grid */}
             {!isLoading && !error && alumni.length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                 {alumni.map((alumniItem, index) => (
@@ -843,69 +780,84 @@ export default function SearchAlumni() {
                     key={alumniItem.publicId || alumniItem._id}
                     alumni={alumniItem}
                     index={index}
-                    motionEnabled={motionEnabled}
                   />
                 ))}
               </div>
             )}
 
-            {/* Empty State */}
+            {/* Contextual Empty State with Registration CTA */}
             {!isLoading && !error && hasLoadedOnce && alumni.length === 0 && (
-              <div className="bg-white rounded-2xl border border-zinc-200/90 p-12 text-center">
-                <div className="w-11 h-11 rounded-xl bg-zinc-100 text-zinc-500 flex items-center justify-center mx-auto mb-3">
+              <div className="bg-white rounded-xl border border-slate-200 p-10 text-center">
+                <div className="w-11 h-11 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center mx-auto mb-3">
                   <Users className="w-5 h-5" />
                 </div>
-                <h3 className="text-sm font-semibold text-zinc-950">
+                <h3 className="text-base font-semibold text-slate-950">
                   No alumni found
                 </h3>
-                <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
-                  {hasActiveFilters
-                    ? "Try adjusting your search keywords or clearing one or more active filters."
-                    : "No approved alumni yet. Check back soon!"}
+                <p className="text-sm text-slate-600 mt-1.5 max-w-md mx-auto leading-relaxed">
+                  {params.institution && !params.q
+                    ? `No published alumni profiles are linked to ${
+                        matchedInstitutionOption?.name || params.institution
+                      } for the selected filters yet. If you graduated from this campus, register your profile to get listed.`
+                    : hasActiveFilters
+                      ? "No published profiles match your current search or filter selection. Try adjusting your filters, or register if you aren't listed yet."
+                      : "No published alumni profiles are available yet. Be among the first to join the directory."}
                 </p>
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={handleClearAll}
-                    className="mt-4 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-950 text-white text-xs font-medium hover:bg-zinc-800 transition-colors cursor-pointer"
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                  {hasActiveFilters && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleClearAll}
+                      className="border-slate-300 text-slate-800 shadow-none"
+                    >
+                      Reset all filters
+                    </Button>
+                  )}
+                  <Button
+                    asChild
+                    size="sm"
+                    className="bg-slate-900 hover:bg-slate-800 text-white"
                   >
-                    Reset all filters
-                  </button>
-                )}
+                    <Link href={registerHref} className="no-underline">
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>Join Network</span>
+                    </Link>
+                  </Button>
+                </div>
               </div>
             )}
 
             {/* Pagination Bar */}
             {!error && pagination.pages > 1 && (
-              <div className="mt-7 pt-5 border-t border-zinc-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <p className="text-xs text-zinc-500">
+              <div className="mt-6 pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p className="text-xs text-slate-500 tabular-nums">
                   Page{" "}
-                  <span className="font-mono font-medium text-zinc-800">
+                  <span className="font-mono font-medium text-slate-800">
                     {params.page}
                   </span>{" "}
                   of{" "}
-                  <span className="font-mono font-medium text-zinc-800">
+                  <span className="font-mono font-medium text-slate-800">
                     {pagination.pages}
                   </span>{" "}
-                  ({pagination.total} total records)
+                  ({pagination.total} matching records)
                 </p>
 
                 <div className="flex items-center gap-1.5">
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() =>
                       handlePageChange(Math.max(1, params.page - 1))
                     }
                     disabled={params.page <= 1}
-                    className={`px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 ${
-                      params.page <= 1
-                        ? "border-zinc-200 bg-white text-zinc-400 cursor-not-allowed"
-                        : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 cursor-pointer"
-                    }`}
+                    className="h-8 px-3 text-xs border-slate-200 shadow-none"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                     <span>Previous</span>
-                  </button>
+                  </Button>
 
                   <div className="flex items-center gap-1">
                     {Array.from(
@@ -927,36 +879,34 @@ export default function SearchAlumni() {
                             key={pageNum}
                             type="button"
                             onClick={() => handlePageChange(pageNum)}
-                            className={`w-8 h-8 rounded-lg text-xs font-mono font-medium cursor-pointer ${
+                            className={`w-8 h-8 rounded-md text-xs font-mono font-medium cursor-pointer transition-colors ${
                               active
-                                ? "bg-zinc-950 text-white"
-                                : "border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                                ? "bg-slate-900 text-white"
+                                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                             }`}
                           >
                             {pageNum}
                           </button>
                         );
-                      },
+                      }
                     )}
                   </div>
 
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() =>
                       handlePageChange(
-                        Math.min(pagination.pages, params.page + 1),
+                        Math.min(pagination.pages, params.page + 1)
                       )
                     }
                     disabled={params.page >= pagination.pages}
-                    className={`px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 ${
-                      params.page >= pagination.pages
-                        ? "border-zinc-200 bg-white text-zinc-400 cursor-not-allowed"
-                        : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 cursor-pointer"
-                    }`}
+                    className="h-8 px-3 text-xs border-slate-200 shadow-none"
                   >
                     <span>Next</span>
                     <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -964,52 +914,63 @@ export default function SearchAlumni() {
         </div>
       </main>
 
-      {/* Mobile Filter Drawer (mounted only when open to avoid duplicate controls in DOM) */}
+      {/* Accessible Mobile Filter Drawer */}
       {mobileFiltersOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filter alumni"
+          className="fixed inset-0 z-50 lg:hidden flex justify-end bg-slate-950/45 backdrop-blur-[1px]"
+          onClick={() => setMobileFiltersOpen(false)}
+        >
           <div
-            aria-hidden="true"
-            onClick={() => setMobileFiltersOpen(false)}
-            className="absolute inset-0 bg-zinc-950/35 backdrop-blur-xs"
-          />
-          <div className="absolute inset-y-0 left-0 w-80 max-w-[85vw] bg-white shadow-2xl flex flex-col">
-            <div className="px-5 py-4 border-b border-zinc-200 flex items-center justify-between">
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs bg-white h-full shadow-2xl flex flex-col"
+          >
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-zinc-800" />
-                <h2 className="text-sm font-semibold text-zinc-950">
-                  Filter Alumni
+                <SlidersHorizontal className="w-4 h-4 text-slate-700" />
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Filters
                 </h2>
               </div>
               <button
                 type="button"
-                aria-label="Close filters drawer"
+                aria-label="Close filters"
                 onClick={() => setMobileFiltersOpen(false)}
-                className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-100 cursor-pointer"
+                className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+
             <div className="flex-1 overflow-y-auto p-5">
               {renderFilterControls("mobile", true)}
             </div>
-            <div className="p-4 border-t border-zinc-200 flex items-center gap-2">
-              <button
+
+            <div className="p-4 border-t border-slate-200 flex items-center gap-2">
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    handleClearAll();
+                    setMobileFiltersOpen(false);
+                  }}
+                  className="flex-1 border-slate-200 shadow-none"
+                >
+                  Clear all
+                </Button>
+              )}
+              <Button
                 type="button"
-                onClick={() => {
-                  handleClearAll();
-                  setMobileFiltersOpen(false);
-                }}
-                className="flex-1 py-2 rounded-lg border border-zinc-200 text-xs font-medium text-zinc-700 hover:bg-zinc-50 cursor-pointer"
-              >
-                Reset
-              </button>
-              <button
-                type="button"
+                size="sm"
                 onClick={() => setMobileFiltersOpen(false)}
-                className="flex-1 py-2 rounded-lg bg-zinc-950 text-white text-xs font-medium hover:bg-zinc-800 cursor-pointer"
+                className="flex-1 bg-slate-900 hover:bg-slate-800 text-white"
               >
-                Show Results
-              </button>
+                Show results
+              </Button>
             </div>
           </div>
         </div>

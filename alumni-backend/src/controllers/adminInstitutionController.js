@@ -12,17 +12,28 @@ const { slugify } = require('../utils/slug');
 const { sendSuccess, sendError } = require('../utils/responseHelper');
 const { HTTP_STATUS, ERROR_MESSAGES } = require('../constants');
 
+const verificationSchema = Joi.object({
+  sourceUrls: Joi.array().items(Joi.string().trim().uri({ scheme: ['http', 'https'] })).optional(),
+  verifiedAt: Joi.string().trim().allow('').max(40).optional(),
+  verificationStatus: Joi.string().valid('VERIFIED', 'PARTIAL', 'UNCONFIRMED').optional(),
+  notes: Joi.array().items(Joi.string().trim().max(1000)).optional()
+});
+
 const institutionSchema = Joi.object({
   name: Joi.string().trim().min(3).max(200).required(),
   shortName: Joi.string().trim().min(2).max(80).required(),
   slug: Joi.string().trim().lowercase().pattern(/^[a-z0-9-]+$/).optional(),
   institutionCode: Joi.string().trim().allow('').max(60).optional(),
+  institutionType: Joi.string().trim().allow('').max(80).optional(),
+  heroTagline: Joi.string().trim().allow('').max(200).optional(),
   establishedYear: Joi.number().integer().min(1900).max(new Date().getFullYear()).required(),
   description: Joi.string().allow('').max(3000).optional(),
   history: Joi.string().allow('').max(5000).optional(),
   affiliation: Joi.string().allow('').max(300).optional(),
   approvalDetails: Joi.string().allow('').max(300).optional(),
   address: Joi.string().allow('').max(400).optional(),
+  locationLabel: Joi.string().trim().allow('').max(200).optional(),
+  addressNote: Joi.string().allow('').max(1000).optional(),
   district: Joi.string().allow('').max(100).optional(),
   state: Joi.string().allow('').max(100).optional(),
   postalCode: Joi.string().allow('').max(20).optional(),
@@ -31,11 +42,19 @@ const institutionSchema = Joi.object({
   officeHours: Joi.string().trim().allow('').max(120).optional(),
   website: Joi.string().trim().uri({ scheme: ['http', 'https'] }).allow('').optional(),
   googleMapsUrl: Joi.string().trim().uri({ scheme: ['http', 'https'] }).allow('').optional(),
+  reportedFacultyStaffCount: Joi.number().integer().min(0).max(5000).allow(null).optional(),
+  coreDepartmentCount: Joi.number().integer().min(0).max(100).allow(null).optional(),
+  publishedSeatIntake: Joi.object({
+    total: Joi.number().integer().min(0).max(10000).allow(null).optional(),
+    regular: Joi.number().integer().min(0).max(10000).allow(null).optional(),
+    lateral: Joi.number().integer().min(0).max(10000).allow(null).optional()
+  }).optional(),
   principalDetails: Joi.object().optional(),
   facilities: Joi.array().optional(),
   milestones: Joi.array().optional(),
   campusImages: Joi.array().optional(),
   faculty: Joi.array().optional(),
+  verification: verificationSchema.optional(),
   isActive: Joi.boolean().optional()
 });
 
@@ -45,14 +64,34 @@ const departmentSchema = Joi.object({
   shortName: Joi.string().trim().allow('').max(40).optional(),
   slug: Joi.string().trim().lowercase().pattern(/^[a-z0-9-]+$/).optional(),
   departmentCode: Joi.string().trim().allow('').max(40).optional(),
+  regularProgramCode: Joi.string().trim().allow('').max(40).optional(),
+  lateralProgramCode: Joi.string().trim().allow('').max(40).optional(),
+  programCodeSourceLabel: Joi.string().trim().allow('').max(80).optional(),
   description: Joi.string().allow('').max(2000).optional(),
   courseType: Joi.string().trim().allow('').max(80).optional(),
   courseDuration: Joi.number().integer().min(1).max(6).optional(),
   establishedYear: Joi.number().integer().min(1900).max(new Date().getFullYear()).allow(null).optional(),
+  introducedYear: Joi.number().integer().min(1900).max(new Date().getFullYear()).allow(null).optional(),
   intake: Joi.number().integer().min(1).max(1000).allow(null).optional(),
+  regularIntake: Joi.number().integer().min(0).max(1000).allow(null).optional(),
+  lateralIntake: Joi.number().integer().min(0).max(1000).allow(null).optional(),
+  totalIntake: Joi.number().integer().min(0).max(1000).allow(null).optional(),
+  admissionStatus: Joi.string().valid('ACTIVE', 'UNCONFIRMED', 'HISTORICAL').optional(),
+  admissionStatusNote: Joi.string().allow('').max(1000).optional(),
+  hodConfirmationStatus: Joi.string().valid('CONFIRMED', 'NOT_CONFIRMED').optional(),
   headOfDepartment: Joi.object().optional(),
+  faculty: Joi.array().items(
+    Joi.object({
+      name: Joi.string().trim().min(1).max(160).required(),
+      designation: Joi.string().trim().allow('').max(120).optional(),
+      isHod: Joi.boolean().optional(),
+      qualification: Joi.string().trim().allow('').max(160).optional(),
+      specialization: Joi.string().trim().allow('').max(200).optional()
+    })
+  ).optional(),
   laboratories: Joi.array().optional(),
   historicalAliases: Joi.array().items(Joi.string().trim()).optional(),
+  verification: verificationSchema.optional(),
   isActive: Joi.boolean().optional(),
   isAvailableForRegistration: Joi.boolean().optional()
 });

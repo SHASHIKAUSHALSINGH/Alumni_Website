@@ -3,8 +3,8 @@ import "./globals.css";
 import LayoutWrapper from "@/components/common/LayoutWrapper";
 
 export const metadata: Metadata = {
-  title: "Alumni Network - Connect with Your College Community",
-  description: "Join thousands of alumni making a difference worldwide. Connect, network, and grow together.",
+  title: "Alumni Network - Azamgarh Government Polytechnics",
+  description: "Alumni directory and institutional portal for Savitri Bai Phule Government Polytechnic, Azamgarh and Government Polytechnic Bhilihili, Azamgarh.",
 };
 
 export default function RootLayout({

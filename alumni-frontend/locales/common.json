@@ -44,7 +44,7 @@
   "home": {
     "hero": {
       "title": "Welcome to Our Alumni Network",
-      "subtitle": "Connecting generations of excellence. Join thousands of alumni making a difference worldwide.",
+      "subtitle": "Connecting graduates of Savitri Bai Phule Government Polytechnic, Azamgarh and Government Polytechnic Bhilihili, Azamgarh.",
       "btnJoin": "Join the Network",
       "btnSearch": "Find Alumni"
     },
@@ -57,8 +57,8 @@
       "title": "Why Join Our Network?",
       "subtitle": "Discover the benefits of staying connected with your alma mater and fellow alumni.",
       "networking": {
-        "title": "Global Network",
-        "description": "Connect with alumni across industries, regions, and generations worldwide."
+        "title": "Alumni Directory",
+        "description": "Connect with fellow graduates across engineering branches, batches, and organizations."
       },
       "mentorship": {
         "title": "Mentorship & Guidance",

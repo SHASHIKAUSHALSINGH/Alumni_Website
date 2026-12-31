@@ -8,10 +8,13 @@ const VISIBILITY_STATUS = {
 
 /**
  * Canonical MongoDB filter for publicly visible alumni records.
- * Compatible with both legacy `status: 'approved'` records and Phase 6 `approvalStatus: 'APPROVED'`.
+ * Compatible with both legacy `status: 'approved'` records (where `approvalStatus` may be absent)
+ * and Phase 6 `approvalStatus: 'APPROVED'`. Explicitly excludes pending, under-review,
+ * correction-required, rejected, hidden, and archived records.
  */
 const publicAlumniFilter = () => ({
   status: ALUMNI_STATUS.APPROVED,
+  approvalStatus: { $nin: ['PENDING', 'UNDER_REVIEW', 'CORRECTION_REQUIRED', 'REJECTED'] },
   visibilityStatus: { $nin: [VISIBILITY_STATUS.HIDDEN, VISIBILITY_STATUS.ARCHIVED] }
 });
 

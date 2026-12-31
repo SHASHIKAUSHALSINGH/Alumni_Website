@@ -25,15 +25,14 @@ export default function AlumniCtaBanner({
       <div className="relative z-10 max-w-3xl">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md text-xs font-semibold mb-4">
           <Users className="w-4 h-4" />
-          <span>Savitri Bai Phule &amp; Bhilihili Alumni Circles</span>
+          <span>Azamgarh Government Polytechnics Alumni Portal</span>
         </div>
         <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight mb-4">
-          Join Over Four Decades of Engineering Legacy
+          Stay Connected With Fellow Graduates
         </h2>
         <p className="text-sm sm:text-base text-blue-100 max-w-2xl mb-8 leading-relaxed">
-          Connect with thousands of graduates working across public sector undertakings,
-          infrastructure giants, technological ventures, and civil service institutions
-          nationwide.
+          Register your profile or browse published alumni records across Savitri Bai Phule
+          Government Polytechnic, Azamgarh and Government Polytechnic Bhilihili, Azamgarh.
         </p>
         <div className="flex flex-wrap items-center gap-4">
           <Link
@@ -54,15 +53,15 @@ export default function AlumniCtaBanner({
         <div className="mt-8 pt-6 border-t border-white/20 flex flex-wrap items-center gap-6 text-white/80 text-xs">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>JEECUP &amp; BTEUP Verified Records</span>
+            <span>Admin-Reviewed Alumni Profiles</span>
           </div>
           <div className="flex items-center gap-2">
             <GraduationCap className="w-4 h-4 text-cyan-300" />
-            <span>Diploma Alumni Association</span>
+            <span>SBP Azamgarh (4411) &amp; GP Bhilihili (4448)</span>
           </div>
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-purple-300" />
-            <span>Student Mentorship Circles</span>
+            <span>Alumni Mentorship &amp; Directory</span>
           </div>
         </div>
       </div>
