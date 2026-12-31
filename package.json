@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "canvas-confetti": "^1.9.4",
+    "framer-motion": "^15.1.0"
+  },
+  "devDependencies": {
+    "@types/canvas-confetti": "^1.9.0"
+  }
+}

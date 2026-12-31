@@ -5,7 +5,7 @@
 
 :root {
   --font-size: 16px;
-  --background: #ffffff;
+  --background: #EBE7E2;
   --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: #0f172a;
@@ -13,17 +13,17 @@
   --popover-foreground: #0f172a;
   --primary: #0f172a;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
+  --secondary: #e2ddd6;
   --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
+  --muted: #e2ddd6;
   --muted-foreground: #475569;
-  --accent: #f1f5f9;
+  --accent: #e2ddd6;
   --accent-foreground: #0f172a;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #cbd5e1;
-  --input-background: #f8fafc;
+  --border: #d8d2c9;
+  --input: #cbc4ba;
+  --input-background: #f5f2ee;
   --switch-background: #cbd5e1;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
@@ -193,9 +193,11 @@
 
 html {
   font-size: var(--font-size);
+  background-color: var(--background);
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {

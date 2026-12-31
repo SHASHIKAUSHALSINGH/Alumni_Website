@@ -1,24 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  Users,
-  Clock,
-  CheckCircle2,
-  XCircle,
   AlertTriangle,
-  Building2,
-  Upload,
+  ArrowRight,
   BarChart3,
-  Check,
-  Loader2,
+  Building2,
+  CheckCircle2,
+  Clock,
   Eye,
+  Loader2,
   RefreshCw,
-} from 'lucide-react';
-import { adminApi } from '@/lib/api';
-import type { Institution } from '@/types';
+  Upload,
+  Users,
+  XCircle,
+} from "lucide-react";
+import { adminApi } from "@/lib/api";
+import type { Institution } from "@/types";
+import AlumniAvatar, {
+  resolveAlumniPhoto,
+} from "@/components/admin/AlumniAvatar";
 
 interface DashboardStatsPayload {
   totalApplications: number;
@@ -40,6 +43,9 @@ interface DashboardStatsPayload {
     department: string;
     approvalStatus?: string;
     submittedAt?: string;
+    profilePhoto?: string;
+    photo?: string;
+    photoUrl?: string;
   }>;
 }
 
@@ -47,16 +53,15 @@ export default function AdminDashboard() {
   const router = useRouter();
   const [stats, setStats] = useState<DashboardStatsPayload | null>(null);
   const [institutions, setInstitutions] = useState<Institution[]>([]);
-  const [selectedInstitution, setSelectedInstitution] = useState<string>('');
+  const [selectedInstitution, setSelectedInstitution] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
-  const [actionId, setActionId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadDashboard = useCallback(
     async (instId: string) => {
-      const token = localStorage.getItem('adminToken');
+      const token = localStorage.getItem("adminToken");
       if (!token) {
-        router.push('/admin-portal-2025');
+        router.push("/admin-portal-2025");
         return;
       }
       setIsLoading(true);
@@ -73,7 +78,9 @@ export default function AdminDashboard() {
           setInstitutions(instRes.data as Institution[]);
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load dashboard');
+        setError(
+          err instanceof Error ? err.message : "Failed to load dashboard"
+        );
       } finally {
         setIsLoading(false);
       }
@@ -85,63 +92,71 @@ export default function AdminDashboard() {
     void loadDashboard(selectedInstitution);
   }, [loadDashboard, selectedInstitution]);
 
-  const handleQuickApprove = async (id: string) => {
-    const token = localStorage.getItem('adminToken');
-    if (!token) return;
-    setActionId(id);
-    try {
-      await adminApi.reviewAlumni(id, { toStatus: 'APPROVED' }, token);
-      await loadDashboard(selectedInstitution);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Approval failed');
-    } finally {
-      setActionId(null);
-    }
-  };
-
   if (isLoading && !stats) {
     return (
-      <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Loader2 style={{ width: '2.5rem', height: '2.5rem', color: '#3b82f6', animation: 'spin 1s linear infinite' }} />
+      <div className="min-h-[80vh] flex items-center justify-center">
+        <Loader2 className="w-9 h-9 text-[#C6F432] animate-spin" />
       </div>
     );
   }
 
-  const kpis = [
-    { label: 'Total Applications', value: stats?.totalApplications ?? 0, color: '#60a5fa', icon: Users },
-    { label: 'Published Alumni', value: stats?.publishedAlumni ?? 0, color: '#34d399', icon: Eye },
-    { label: 'Pending Approvals', value: stats?.pendingApprovals ?? 0, color: '#fbbf24', icon: Clock },
-    { label: 'Under Review', value: stats?.underReview ?? 0, color: '#a78bfa', icon: CheckCircle2 },
-    { label: 'Correction Required', value: stats?.correctionRequests ?? 0, color: '#fb923c', icon: AlertTriangle },
-    { label: 'Rejected', value: stats?.rejectedApplications ?? 0, color: '#f87171', icon: XCircle },
-    { label: 'Incomplete Profiles', value: stats?.incompleteProfiles ?? 0, color: '#94a3b8', icon: AlertTriangle },
-    { label: 'Potential Duplicates', value: stats?.potentialDuplicates ?? 0, color: '#f472b6', icon: Users },
+  const pendingCount = stats?.pendingApprovals ?? 0;
+  const maxMonthly = Math.max(
+    1,
+    ...(stats?.monthlyRegistrations?.map((m) => m.count) || [1])
+  );
+
+  const dataQualityPills = [
+    {
+      label: "Incomplete Profiles",
+      value: stats?.incompleteProfiles ?? 0,
+      href: "/admin-portal-2025/alumni",
+      dotClass: "bg-[#EBE7E2]/55",
+      icon: AlertTriangle,
+    },
+    {
+      label: "Potential Duplicates",
+      value: stats?.potentialDuplicates ?? 0,
+      href: "/admin-portal-2025/approvals?status=PENDING",
+      dotClass: "bg-[#F43F9E]",
+      icon: Users,
+    },
+    {
+      label: "Correction Required",
+      value: stats?.correctionRequests ?? 0,
+      href: "/admin-portal-2025/approvals?status=CORRECTION_REQUIRED",
+      dotClass: "bg-[#FFB800]",
+      icon: AlertTriangle,
+    },
+    {
+      label: "Rejected",
+      value: stats?.rejectedApplications ?? 0,
+      href: "/admin-portal-2025/approvals?status=REJECTED",
+      dotClass: "bg-[#FF4D5E]",
+      icon: XCircle,
+    },
   ];
 
-  const maxMonthly = Math.max(1, ...(stats?.monthlyRegistrations?.map((m) => m.count) || [1]));
-
   return (
-    <div style={{ padding: '2rem', maxWidth: '1320px', margin: '0 auto', color: 'white' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.75rem' }}>
+    <div className="p-4 sm:p-6 lg:p-8 max-w-[1380px] mx-auto text-[#EBE7E2]">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 700, marginBottom: '0.25rem' }}>Admin Dashboard</h1>
-          <p style={{ color: '#94a3b8', fontSize: '0.875rem' }}>
-            Institution-scoped overview of alumni applications, reviews, and data quality.
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#EBE7E2]">
+            Admin Dashboard
+          </h1>
+          <p className="text-sm text-[#EBE7E2]/60 mt-1">
+            Institution-scoped overview of alumni applications, reviews, and
+            data quality.
           </p>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem' }}>
+        <div className="flex flex-wrap items-center gap-2.5">
           <select
+            aria-label="Filter by Institution"
             value={selectedInstitution}
             onChange={(e) => setSelectedInstitution(e.target.value)}
-            style={{
-              padding: '0.55rem 0.875rem',
-              borderRadius: '10px',
-              background: '#1e293b',
-              border: '1px solid rgba(255,255,255,0.12)',
-              color: 'white',
-              fontSize: '0.85rem',
-            }}
+            className="h-10 px-3.5 rounded-xl bg-[#131711] border border-[#EBE7E2]/12 text-sm text-[#EBE7E2] outline-none focus:border-[#F43F9E] cursor-pointer"
           >
             <option value="">All Accessible Institutions</option>
             {institutions.map((inst) => (
@@ -152,112 +167,223 @@ export default function AdminDashboard() {
           </select>
 
           <button
+            type="button"
             onClick={() => void loadDashboard(selectedInstitution)}
-            style={{
-              padding: '0.55rem 0.9rem',
-              borderRadius: '10px',
-              background: 'rgba(255,255,255,0.06)',
-              border: '1px solid rgba(255,255,255,0.12)',
-              color: '#e2e8f0',
-              fontSize: '0.85rem',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              cursor: 'pointer',
-            }}
+            className="h-10 px-3.5 rounded-xl bg-[#131711] border border-[#EBE7E2]/12 hover:border-[#EBE7E2]/25 text-sm text-[#EBE7E2]/85 hover:text-[#EBE7E2] inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
-            <RefreshCw style={{ width: '15px', height: '15px' }} />
-            Refresh
+            <RefreshCw
+              className={`w-4 h-4 ${isLoading ? "animate-spin text-[#C6F432]" : ""}`}
+            />
+            <span>Refresh</span>
           </button>
         </div>
       </div>
 
       {error && (
-        <div style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.35)', color: '#fca5a5', padding: '0.85rem 1rem', borderRadius: '10px', marginBottom: '1.25rem', fontSize: '0.875rem' }}>
+        <div
+          role="alert"
+          className="mb-5 rounded-xl bg-[#FF4D5E]/12 border border-[#FF4D5E]/35 text-[#FF4D5E] px-4 py-3 text-sm font-medium"
+        >
           {error}
         </div>
       )}
 
-      {/* KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.75rem' }}>
-        {kpis.map((item) => {
-          const Icon = item.icon;
-          return (
-            <div
-              key={item.label}
-              style={{
-                background: 'rgba(30, 41, 59, 0.55)',
-                border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: '14px',
-                padding: '1.15rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
+      {/* Top KPI Row (4 Balanced Cards) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+        <Link
+          href="/admin-portal-2025/approvals"
+          className={`group rounded-2xl bg-[#131711] p-5 border transition-all duration-200 no-underline flex items-center justify-between ${
+            pendingCount > 0
+              ? "border-[#F43F9E]/55 shadow-[0_0_28px_rgba(244,63,158,0.14)] hover:border-[#F43F9E]"
+              : "border-[#EBE7E2]/[0.08] hover:border-[#EBE7E2]/20"
+          }`}
+        >
+          <div>
+            <p className="text-xs font-medium text-[#EBE7E2]/60 mb-1.5">
+              Pending Approvals
+            </p>
+            <p className="text-3xl font-bold text-[#EBE7E2] tabular-nums">
+              {pendingCount}
+            </p>
+          </div>
+          <div className="w-11 h-11 rounded-xl bg-[#F43F9E]/12 border border-[#F43F9E]/25 flex items-center justify-center">
+            <Clock className="w-5 h-5 text-[#F43F9E]" />
+          </div>
+        </Link>
+
+        <Link
+          href="/admin-portal-2025/alumni?visibilityStatus=PUBLISHED"
+          className="group rounded-2xl bg-[#131711] p-5 border border-[#EBE7E2]/[0.08] hover:border-[#EBE7E2]/20 transition-all duration-200 no-underline flex items-center justify-between"
+        >
+          <div>
+            <p className="text-xs font-medium text-[#EBE7E2]/60 mb-1.5">
+              Published Alumni
+            </p>
+            <p className="text-3xl font-bold text-[#EBE7E2] tabular-nums">
+              {stats?.publishedAlumni ?? 0}
+            </p>
+          </div>
+          <div className="w-11 h-11 rounded-xl bg-[#C6F432]/12 border border-[#C6F432]/25 flex items-center justify-center">
+            <Eye className="w-5 h-5 text-[#C6F432]" />
+          </div>
+        </Link>
+
+        <Link
+          href="/admin-portal-2025/alumni"
+          className="group rounded-2xl bg-[#131711] p-5 border border-[#EBE7E2]/[0.08] hover:border-[#EBE7E2]/20 transition-all duration-200 no-underline flex items-center justify-between"
+        >
+          <div>
+            <p className="text-xs font-medium text-[#EBE7E2]/60 mb-1.5">
+              Total Applications
+            </p>
+            <p className="text-3xl font-bold text-[#EBE7E2] tabular-nums">
+              {stats?.totalApplications ?? 0}
+            </p>
+          </div>
+          <div className="w-11 h-11 rounded-xl bg-[#EBE7E2]/[0.06] border border-[#EBE7E2]/12 flex items-center justify-center">
+            <Users className="w-5 h-5 text-[#EBE7E2]/80" />
+          </div>
+        </Link>
+
+        <Link
+          href="/admin-portal-2025/approvals?status=UNDER_REVIEW"
+          className="group rounded-2xl bg-[#131711] p-5 border border-[#EBE7E2]/[0.08] hover:border-[#EBE7E2]/20 transition-all duration-200 no-underline flex items-center justify-between"
+        >
+          <div>
+            <p className="text-xs font-medium text-[#EBE7E2]/60 mb-1.5">
+              Under Review
+            </p>
+            <p className="text-3xl font-bold text-[#EBE7E2] tabular-nums">
+              {stats?.underReview ?? 0}
+            </p>
+          </div>
+          <div className="w-11 h-11 rounded-xl bg-[#FFB800]/12 border border-[#FFB800]/25 flex items-center justify-center">
+            <CheckCircle2 className="w-5 h-5 text-[#FFB800]" />
+          </div>
+        </Link>
+      </div>
+
+      {/* Compact Data Quality Strip */}
+      <div className="rounded-2xl bg-[#131711] border border-[#EBE7E2]/[0.08] px-4 py-3 mb-6 flex flex-wrap items-center justify-between gap-3">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#EBE7E2]/45">
+          Data Quality &amp; Exceptions
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {dataQualityPills.map((pill) => (
+            <Link
+              key={pill.label}
+              href={pill.href}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0A0D09]/70 border border-[#EBE7E2]/[0.08] hover:border-[#EBE7E2]/25 text-xs font-medium text-[#EBE7E2]/80 hover:text-[#EBE7E2] transition-colors no-underline"
             >
-              <div>
-                <p style={{ color: '#94a3b8', fontSize: '0.78rem', marginBottom: '0.35rem' }}>{item.label}</p>
-                <p style={{ fontSize: '1.65rem', fontWeight: 700, color: 'white' }}>{item.value}</p>
-              </div>
-              <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: 'rgba(15,23,42,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Icon style={{ width: '20px', height: '20px', color: item.color }} />
-              </div>
-            </div>
-          );
-        })}
+              <span className={`w-2 h-2 rounded-full ${pill.dotClass}`} />
+              <span>{pill.label}</span>
+              <span className="font-bold text-[#EBE7E2] tabular-nums">
+                {pill.value}
+              </span>
+            </Link>
+          ))}
+        </div>
       </div>
 
       {/* Quick Actions */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.875rem', marginBottom: '1.75rem' }}>
-        <Link href="/admin-portal-2025/approvals" style={{ background: 'rgba(59,130,246,0.14)', border: '1px solid rgba(59,130,246,0.3)', borderRadius: '12px', padding: '1rem', color: 'white', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <Clock style={{ width: '20px', height: '20px', color: '#60a5fa' }} />
-          <div>
-            <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Review Approval Queue</div>
-            <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{stats?.pendingApprovals ?? 0} pending submissions</div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
+        <Link
+          href="/admin-portal-2025/approvals"
+          className="rounded-2xl bg-[#131711] border border-[#F43F9E]/25 hover:border-[#F43F9E]/55 p-4 no-underline flex items-center gap-3.5 transition-all"
+        >
+          <div className="w-10 h-10 rounded-xl bg-[#F43F9E]/12 flex items-center justify-center shrink-0">
+            <Clock className="w-5 h-5 text-[#F43F9E]" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#EBE7E2] truncate">
+              Verification Queue
+            </p>
+            <p className="text-xs text-[#EBE7E2]/55 truncate">
+              {pendingCount} pending submissions
+            </p>
           </div>
         </Link>
-        <Link href="/admin-portal-2025/alumni" style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.28)', borderRadius: '12px', padding: '1rem', color: 'white', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <Users style={{ width: '20px', height: '20px', color: '#34d399' }} />
-          <div>
-            <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Manage Alumni Directory</div>
-            <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Search, edit, export, bulk actions</div>
+
+        <Link
+          href="/admin-portal-2025/alumni"
+          className="rounded-2xl bg-[#131711] border border-[#C6F432]/20 hover:border-[#C6F432]/50 p-4 no-underline flex items-center gap-3.5 transition-all"
+        >
+          <div className="w-10 h-10 rounded-xl bg-[#C6F432]/12 flex items-center justify-center shrink-0">
+            <Users className="w-5 h-5 text-[#C6F432]" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#EBE7E2] truncate">
+              Alumni Directory
+            </p>
+            <p className="text-xs text-[#EBE7E2]/55 truncate">
+              Search, edit, export &amp; bulk actions
+            </p>
           </div>
         </Link>
-        <Link href="/admin-portal-2025/bulk-import" style={{ background: 'rgba(139,92,246,0.12)', border: '1px solid rgba(139,92,246,0.28)', borderRadius: '12px', padding: '1rem', color: 'white', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <Upload style={{ width: '20px', height: '20px', color: '#a78bfa' }} />
-          <div>
-            <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Staged Bulk Import</div>
-            <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Preview duplicates &amp; commit</div>
+
+        <Link
+          href="/admin-portal-2025/bulk-import"
+          className="rounded-2xl bg-[#131711] border border-[#EBE7E2]/[0.08] hover:border-[#EBE7E2]/25 p-4 no-underline flex items-center gap-3.5 transition-all"
+        >
+          <div className="w-10 h-10 rounded-xl bg-[#EBE7E2]/[0.06] flex items-center justify-center shrink-0">
+            <Upload className="w-5 h-5 text-[#EBE7E2]/80" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#EBE7E2] truncate">
+              Staged Bulk Import
+            </p>
+            <p className="text-xs text-[#EBE7E2]/55 truncate">
+              Preview duplicates &amp; commit
+            </p>
           </div>
         </Link>
-        <Link href="/admin-portal-2025/analytics" style={{ background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.28)', borderRadius: '12px', padding: '1rem', color: 'white', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <BarChart3 style={{ width: '20px', height: '20px', color: '#fbbf24' }} />
-          <div>
-            <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>Detailed Analytics</div>
-            <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Batches, sectors, employers</div>
+
+        <Link
+          href="/admin-portal-2025/analytics"
+          className="rounded-2xl bg-[#131711] border border-[#EBE7E2]/[0.08] hover:border-[#EBE7E2]/25 p-4 no-underline flex items-center gap-3.5 transition-all"
+        >
+          <div className="w-10 h-10 rounded-xl bg-[#FFB800]/12 flex items-center justify-center shrink-0">
+            <BarChart3 className="w-5 h-5 text-[#FFB800]" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#EBE7E2] truncate">
+              Detailed Analytics
+            </p>
+            <p className="text-xs text-[#EBE7E2]/55 truncate">
+              Batches, sectors &amp; employers
+            </p>
           </div>
         </Link>
       </div>
 
-      {/* Bottom Grid: Monthly Registrations + Recent Pending */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
-        <div style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '14px', padding: '1.25rem' }}>
-          <h2 style={{ fontSize: '1.05rem', fontWeight: 600, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Building2 style={{ width: '18px', height: '18px', color: '#60a5fa' }} />
-            Monthly Registrations (Last 6 Months)
+      {/* Bottom Grid: Monthly Registrations + Recent Pending Submissions */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="rounded-2xl bg-[#131711] border border-[#EBE7E2]/[0.08] p-5">
+          <h2 className="text-base font-semibold text-[#EBE7E2] mb-4 flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-[#C6F432]" />
+            <span>Monthly Registrations (Last 6 Months)</span>
           </h2>
           {!stats?.monthlyRegistrations?.length ? (
-            <p style={{ color: '#94a3b8', fontSize: '0.85rem' }}>No recent registrations recorded.</p>
+            <p className="text-sm text-[#EBE7E2]/55">
+              No recent registrations recorded.
+            </p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div className="space-y-3.5">
               {stats.monthlyRegistrations.map((row) => (
                 <div key={row.month}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#cbd5e1', marginBottom: '0.25rem' }}>
+                  <div className="flex justify-between text-xs text-[#EBE7E2]/70 mb-1.5">
                     <span>{row.month}</span>
-                    <span style={{ fontWeight: 600 }}>{row.count}</span>
+                    <span className="font-semibold text-[#EBE7E2] tabular-nums">
+                      {row.count}
+                    </span>
                   </div>
-                  <div style={{ height: '8px', background: '#0f172a', borderRadius: '999px', overflow: 'hidden' }}>
-                    <div style={{ width: `${Math.round((row.count / maxMonthly) * 100)}%`, height: '100%', background: 'linear-gradient(90deg, #3b82f6, #8b5cf6)' }} />
+                  <div className="h-2 rounded-full bg-[#0A0D09] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#F43F9E] to-[#C6F432]"
+                      style={{
+                        width: `${Math.round((row.count / maxMonthly) * 100)}%`,
+                      }}
+                    />
                   </div>
                 </div>
               ))}
@@ -265,58 +391,51 @@ export default function AdminDashboard() {
           )}
         </div>
 
-        <div style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '14px', padding: '1.25rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h2 style={{ fontSize: '1.05rem', fontWeight: 600 }}>Recent Pending Submissions</h2>
-            <Link href="/admin-portal-2025/approvals" style={{ fontSize: '0.8rem', color: '#60a5fa', textDecoration: 'none' }}>
-              Open Full Queue
+        <div className="rounded-2xl bg-[#131711] border border-[#EBE7E2]/[0.08] p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-semibold text-[#EBE7E2]">
+              Recent Pending Submissions
+            </h2>
+            <Link
+              href="/admin-portal-2025/approvals"
+              className="text-xs font-semibold text-[#C6F432] hover:underline no-underline"
+            >
+              Open Full Queue →
             </Link>
           </div>
           {!stats?.recentSubmissions?.length ? (
-            <p style={{ color: '#94a3b8', fontSize: '0.85rem' }}>All caught up! No pending submissions right now.</p>
+            <p className="text-sm text-[#EBE7E2]/55">
+              All caught up! No pending submissions right now.
+            </p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            <div className="space-y-2.5">
               {stats.recentSubmissions.map((item) => (
                 <div
                   key={item._id}
-                  style={{
-                    background: 'rgba(15, 23, 42, 0.6)',
-                    border: '1px solid rgba(255,255,255,0.06)',
-                    borderRadius: '10px',
-                    padding: '0.75rem 0.9rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '0.75rem',
-                  }}
+                  className="rounded-xl bg-[#0A0D09]/65 border border-[#EBE7E2]/[0.06] hover:border-[#EBE7E2]/18 px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors"
                 >
-                  <div style={{ minWidth: 0 }}>
-                    <p style={{ fontSize: '0.88rem', fontWeight: 600, color: 'white', margin: 0 }}>{item.name}</p>
-                    <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: '0.15rem 0 0' }}>
-                      {item.department} • Batch {item.batch}
-                    </p>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <AlumniAvatar
+                      src={resolveAlumniPhoto(item)}
+                      name={item.name}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[#EBE7E2] truncate">
+                        {item.name}
+                      </p>
+                      <p className="text-xs text-[#EBE7E2]/55 truncate">
+                        {item.department} • Batch {item.batch}
+                      </p>
+                    </div>
                   </div>
-                  <button
-                    onClick={() => void handleQuickApprove(item._id)}
-                    disabled={actionId === item._id}
-                    style={{
-                      padding: '0.4rem 0.75rem',
-                      borderRadius: '8px',
-                      background: '#16a34a',
-                      border: 'none',
-                      color: 'white',
-                      fontSize: '0.78rem',
-                      fontWeight: 600,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                      cursor: 'pointer',
-                      flexShrink: 0,
-                    }}
+                  <Link
+                    href={`/admin-portal-2025/approvals?selected=${item._id}`}
+                    className="h-8 px-3 rounded-lg bg-[#C6F432]/12 border border-[#C6F432]/30 hover:bg-[#C6F432] text-[#C6F432] hover:text-[#0A0D09] text-xs font-semibold inline-flex items-center gap-1 transition-all no-underline shrink-0"
                   >
-                    <Check style={{ width: '14px', height: '14px' }} />
-                    {actionId === item._id ? 'Saving...' : 'Approve'}
-                  </button>
+                    <span>Review</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               ))}
             </div>

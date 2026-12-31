@@ -119,16 +119,33 @@ const transitionApplicationStatus = async ({
     );
   }
 
-  // Atomic optimistic update check in DB so concurrent reviewers cannot apply conflicting decisions
-  const statusMatchQuery = expectedStatus
-    ? { _id: alumni._id, approvalStatus: String(expectedStatus).toUpperCase() }
-    : {
-        _id: alumni._id,
-        $or: [
-          { approvalStatus: currentStatus },
-          { approvalStatus: { $exists: false } }
-        ]
-      };
+  // Atomic optimistic update check in DB so concurrent reviewers cannot apply conflicting decisions.
+  // Also matches legacy documents that only have `status` (before `approvalStatus` was introduced).
+  const expectedNormalized = expectedStatus
+    ? String(expectedStatus).toUpperCase()
+    : currentStatus;
+
+  const legacyStatusForExpected =
+    expectedNormalized === 'APPROVED'
+      ? ALUMNI_STATUS.APPROVED
+      : expectedNormalized === 'REJECTED'
+        ? ALUMNI_STATUS.REJECTED
+        : expectedNormalized === 'PENDING'
+          ? ALUMNI_STATUS.PENDING
+          : null;
+
+  const statusMatchConditions = [{ approvalStatus: expectedNormalized }];
+  if (legacyStatusForExpected) {
+    statusMatchConditions.push({
+      approvalStatus: { $in: [null, ''] },
+      status: legacyStatusForExpected
+    });
+  }
+
+  const statusMatchQuery = {
+    _id: alumni._id,
+    $or: statusMatchConditions
+  };
 
   const setUpdate = {
     approvalStatus: normalizedTarget,

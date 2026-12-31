@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import AlumniCard, { type AlumniCardData } from "@/components/common/AlumniCard";
-import AlumniCtaBanner from "@/components/common/AlumniCtaBanner";
 import { useCallback, useEffect, useState } from "react";
 import { alumniApi, homeApi } from "@/lib/api";
 import { t } from "@/lib/i18n";
@@ -306,33 +305,32 @@ export default function HomePage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       {/* BEGIN: HeroSection */}
-      <section className="py-6 sm:py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full" data-purpose="hero-banner">
-        <div className="relative rounded-3xl overflow-hidden min-h-[580px] lg:min-h-[620px] flex items-end shadow-2xl p-6 sm:p-10 lg:p-14">
-          {/* Background Image */}
+      <section className="relative -mt-18 w-full overflow-hidden" data-purpose="hero-banner">
+        <div className="relative min-h-[640px] sm:min-h-[680px] lg:min-h-[720px] flex items-end pt-28 sm:pt-32 pb-28 sm:pb-32">
+          {/* Full-bleed Background Image */}
           <img
             src="/images/Gemini_Generated_Image_cd4c31d6a05bb881.png"
             alt="Savitri Bai Phule Government Polytechnic, Azamgarh campus"
             className="absolute inset-0 w-full h-full object-cover object-center"
           />
-          {/* Subtle dark readability scrim preserving natural campus colors */}
+          {/* Subtle readability scrim preserving natural campus colors */}
           <div className="absolute inset-0 bg-gradient-to-tr from-slate-950/80 via-slate-900/35 to-transparent pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/45 pointer-events-none" />
+          {/* Soft bottom fade into warm white so the hero blends into the section below */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-28 sm:h-36 bg-gradient-to-t from-[#EBE7E2] via-[#EBE7E2]/75 to-transparent pointer-events-none z-10"
+          />
 
           {/* Content Container */}
           <motion.div
-            className="relative z-10 w-full flex flex-col lg:flex-row lg:items-end justify-between gap-8"
+            className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex flex-col lg:flex-row lg:items-end justify-between gap-8"
             initial={{ opacity: 0, y: 25 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7 }}
           >
             {/* Left Column: Headline, Subtitle, and Primary CTA */}
             <div className="max-w-2xl text-left">
-              {/* Portal Identity Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-md border border-white/20 text-xs font-semibold text-white mb-5 shadow-sm">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>{hero?.badge || "Azamgarh Government Polytechnics Alumni Portal"}</span>
-              </div>
-
               {/* Headline */}
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight mb-4">
                 {hero?.headline || (
@@ -373,7 +371,7 @@ export default function HomePage() {
 
       {/* BEGIN: StatsSection (Data Summary) */}
       {(isStatsLoading || statsError || dynamicStats.length > 0) && (
-        <section className="relative py-12 lg:py-16 bg-gradient-to-b from-white via-slate-50/60 to-white border-b border-gray-100 overflow-hidden" data-purpose="stats-counter">
+        <section className="relative pt-6 sm:pt-8 pb-12 lg:pb-16 bg-gradient-to-b from-[#EBE7E2] via-[#E5E0D9]/65 to-[#EBE7E2] border-b border-stone-300/60 overflow-hidden" data-purpose="stats-counter">
           {/* Subtle ambient decorative glow elements */}
           <div className="absolute -top-24 left-1/4 w-96 h-96 bg-blue-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
           <div className="absolute -bottom-24 right-1/4 w-96 h-96 bg-purple-100/30 rounded-full blur-3xl pointer-events-none -z-10" />
@@ -461,7 +459,7 @@ export default function HomePage() {
       {/* END: StatsSection */}
 
       {/* BEGIN: FeaturedAlumniSection */}
-      <section className="py-20 bg-gray-50/50" data-purpose="featured-alumni">
+      <section className="py-20 bg-[#EBE7E2]" data-purpose="featured-alumni">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
             <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight sm:text-4xl mb-3">
@@ -593,7 +591,7 @@ export default function HomePage() {
         backendEvents.length > 0 ||
         backendOpportunities.length > 0 ||
         mentorsAvailable > 0) && (
-        <section className="py-14 bg-white border-t border-gray-100">
+        <section className="py-14 bg-[#EBE7E2] border-t border-stone-300/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
             {visibility?.showAnnouncements !== false && backendAnnouncements.length > 0 && (
               <div>
@@ -741,14 +739,9 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Alumni Network CTA Banner */}
-      <div className="py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full mb-12">
-        <AlumniCtaBanner />
-      </div>
-
       {/* Quick Links Grid & CTA Section - Commented out */}
       {/* 
-      <section style={{ backgroundColor: '#f9fafb', padding: '2rem 1rem 4rem' }}>
+      <section style={{ backgroundColor: '#EBE7E2', padding: '2rem 1rem 4rem' }}>
         <div style={{ maxWidth: '80rem', margin: '0 auto' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
             // Upcoming Events Card

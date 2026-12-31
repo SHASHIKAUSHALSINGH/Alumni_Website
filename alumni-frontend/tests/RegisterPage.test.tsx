@@ -4,6 +4,10 @@ import userEvent from '@testing-library/user-event';
 import RegisterPage from '@/components/features/alumni/RegisterPage';
 import { alumniApi, institutionApi } from '@/lib/api';
 
+vi.mock('canvas-confetti', () => ({
+  default: vi.fn(),
+}));
+
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api');
   return {
@@ -81,7 +85,7 @@ describe('RegisterPage (1.1, 1.2, 1.7, 1.11)', () => {
     });
   });
 
-  it('never submits on Next from Step 1 or Step 2, preserves state on Previous, and submits once on Step 3', async () => {
+  it('never submits on Next from Step 1 or Step 2, preserves state on Back, and submits once on Step 3', async () => {
     const user = userEvent.setup();
     render(<RegisterPage />);
 
@@ -92,18 +96,17 @@ describe('RegisterPage (1.1, 1.2, 1.7, 1.11)', () => {
     expect(screen.getByPlaceholderText('98765 43210')).toBeInTheDocument();
     await user.type(screen.getByPlaceholderText('98765 43210'), '9876543210');
 
-    await user.click(screen.getByRole('button', { name: /Next/i }));
+    // Live preview updates in real time
+    expect(screen.getByText('Rahul Verma')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Continue to Academics/i }));
     expect(alumniApi.submit).not.toHaveBeenCalled();
 
-    // Step 2: Academic Details
-    await waitFor(() => {
-      expect(screen.getByLabelText(/Institution/i)).toBeInTheDocument();
+    // Step 2: Academic Details (selectable institution cards)
+    const sbpCard = await screen.findByRole('radio', {
+      name: /Savitri Bai Phule Government Polytechnic, Azamgarh/i,
     });
-
-    await user.selectOptions(
-      screen.getByLabelText(/Institution/i),
-      '65a000000000000000000001'
-    );
+    await user.click(sbpCard);
 
     await waitFor(() => {
       expect(
@@ -120,37 +123,47 @@ describe('RegisterPage (1.1, 1.2, 1.7, 1.11)', () => {
       '2025'
     );
 
-    // Critical regression check: clicking Next on Step 2 MUST NOT submit registration!
-    await user.click(screen.getByRole('button', { name: /Next/i }));
+    // Critical regression check: clicking Continue to Career on Step 2 MUST NOT submit!
+    await user.click(screen.getByRole('button', { name: /Continue to Career/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Professional Information/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /Where are you now\?/i })).toBeInTheDocument();
     });
     expect(alumniApi.submit).not.toHaveBeenCalled();
 
     // Navigate backward to Step 2 and Step 1 and verify values are preserved
-    await user.click(screen.getByRole('button', { name: /Previous/i }));
+    await user.click(screen.getByRole('button', { name: /Back/i }));
     await waitFor(() => {
-      expect(screen.getByLabelText(/Institution/i)).toHaveValue('65a000000000000000000001');
+      expect(
+        screen.getByRole('radio', {
+          name: /Savitri Bai Phule Government Polytechnic, Azamgarh/i,
+        })
+      ).toHaveAttribute('aria-checked', 'true');
     });
     expect(screen.getByLabelText(/Department/i)).toHaveValue('65b000000000000000000012');
     expect(screen.getByLabelText(/Batch\/Year of Graduation/i)).toHaveValue('2025');
 
-    await user.click(screen.getByRole('button', { name: /Previous/i }));
+    await user.click(screen.getByRole('button', { name: /Back/i }));
     await waitFor(() => {
       expect(screen.getByLabelText(/First Name/i)).toHaveValue('Rahul');
     });
     expect(screen.getByLabelText(/Email Address/i)).toHaveValue('rahul@example.com');
 
-    // Advance back to Step 3 and complete registration (without employment fields)
-    await user.click(screen.getByRole('button', { name: /Next/i }));
-    await waitFor(() => expect(screen.getByLabelText(/Institution/i)).toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: /Next/i }));
+    // Advance back to Step 3, toggle a suggested skill & give-back pill, and submit
+    await user.click(screen.getByRole('button', { name: /Continue to Academics/i }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Complete Registration/i })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Continue to Career/i })).toBeInTheDocument()
+    );
+    await user.click(screen.getByRole('button', { name: /Continue to Career/i }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Join the Network/i })).toBeInTheDocument()
     );
 
-    await user.click(screen.getByRole('button', { name: /Complete Registration/i }));
+    const solidWorksChip = await screen.findByRole('button', { name: /SolidWorks/i });
+    await user.click(solidWorksChip);
+    await user.click(screen.getByRole('switch', { name: /Mentor juniors/i }));
+
+    await user.click(screen.getByRole('button', { name: /Join the Network/i }));
 
     await waitFor(() => {
       expect(alumniApi.submit).toHaveBeenCalledTimes(1);
@@ -161,8 +174,15 @@ describe('RegisterPage (1.1, 1.2, 1.7, 1.11)', () => {
     expect(submittedFormData.get('institutionId')).toBe('65a000000000000000000001');
     expect(submittedFormData.get('departmentId')).toBe('65b000000000000000000012');
     expect(submittedFormData.get('batch')).toBe('2025');
+    expect(submittedFormData.get('skills')).toBe('SolidWorks');
+    expect(submittedFormData.get('availableForMentorship')).toBe('true');
     expect(submittedFormData.get('countryCode')).toBe('+91');
     expect(submittedFormData.get('submissionKey')).toBeTruthy();
+
+    // Peak-End Celebration State
+    expect(await screen.findByText(/Welcome to the Network!/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Share Profile Link/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Explore Directory/i })).toHaveAttribute('href', '/search');
   });
 
   it('preselects institution from prop/URL, allows changing it, and resets incompatible department and batch', async () => {
@@ -172,10 +192,14 @@ describe('RegisterPage (1.1, 1.2, 1.7, 1.11)', () => {
     await user.type(screen.getByLabelText(/First Name/i), 'Priya');
     await user.type(screen.getByLabelText(/Last Name/i), 'Singh');
     await user.type(screen.getByLabelText(/Email Address/i), 'priya@example.com');
-    await user.click(screen.getByRole('button', { name: /Next/i }));
+    await user.click(screen.getByRole('button', { name: /Continue to Academics/i }));
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/Institution/i)).toHaveValue('65a000000000000000000001');
+      expect(
+        screen.getByRole('radio', {
+          name: /Savitri Bai Phule Government Polytechnic, Azamgarh/i,
+        })
+      ).toHaveAttribute('aria-checked', 'true');
     });
     await waitFor(() => {
       expect(screen.getByRole('option', { name: 'Mechanical Engineering' })).toBeInTheDocument();
@@ -186,7 +210,11 @@ describe('RegisterPage (1.1, 1.2, 1.7, 1.11)', () => {
     await user.selectOptions(screen.getByLabelText(/Batch\/Year of Graduation/i), '1995');
 
     // Switch to GP Bhilihili -> Mechanical and 1995 must reset!
-    await user.selectOptions(screen.getByLabelText(/Institution/i), '65a000000000000000000002');
+    await user.click(
+      screen.getByRole('radio', {
+        name: /Government Polytechnic Bhilihili, Azamgarh/i,
+      })
+    );
 
     await waitFor(() => {
       expect(screen.queryByRole('option', { name: 'Mechanical Engineering' })).not.toBeInTheDocument();
@@ -210,27 +238,27 @@ describe('RegisterPage (1.1, 1.2, 1.7, 1.11)', () => {
     await user.type(screen.getByLabelText(/First Name/i), 'Ankit');
     await user.type(screen.getByLabelText(/Last Name/i), 'Sharma');
     await user.type(screen.getByLabelText(/Email Address/i), 'ankit@example.com');
-    await user.click(screen.getByRole('button', { name: /Next/i }));
+    await user.click(screen.getByRole('button', { name: /Continue to Academics/i }));
 
     await waitFor(() =>
       expect(screen.getByRole('option', { name: 'Civil Engineering' })).toBeInTheDocument()
     );
     await user.selectOptions(screen.getByLabelText(/Department/i), '65b000000000000000000011');
     await user.selectOptions(screen.getByLabelText(/Batch\/Year of Graduation/i), '2022');
-    await user.click(screen.getByRole('button', { name: /Next/i }));
+    await user.click(screen.getByRole('button', { name: /Continue to Career/i }));
 
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /Complete Registration/i })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Join the Network/i })).toBeInTheDocument()
     );
-    const submitBtn = screen.getByRole('button', { name: /Complete Registration/i });
+    const submitBtn = screen.getByRole('button', { name: /Join the Network/i });
 
     // Double-click while request is in flight -> only 1 API call
     await user.dblClick(submitBtn);
     expect(alumniApi.submit).toHaveBeenCalledTimes(1);
 
-    resolveSubmit({ success: true, data: { id: '1' } });
+    resolveSubmit({ success: true, data: { id: '1', publicId: 'ankit123' } });
     await waitFor(() => {
-      expect(screen.getByText(/Thank You for Filling the Form/i)).toBeInTheDocument();
+      expect(screen.getByText(/Welcome to the Network!/i)).toBeInTheDocument();
     });
   });
 
@@ -243,25 +271,25 @@ describe('RegisterPage (1.1, 1.2, 1.7, 1.11)', () => {
     await user.type(screen.getByLabelText(/First Name/i), 'Deepak');
     await user.type(screen.getByLabelText(/Last Name/i), 'Gupta');
     await user.type(screen.getByLabelText(/Email Address/i), 'deepak@example.com');
-    await user.click(screen.getByRole('button', { name: /Next/i }));
+    await user.click(screen.getByRole('button', { name: /Continue to Academics/i }));
 
     await waitFor(() =>
       expect(screen.getByRole('option', { name: 'Civil Engineering' })).toBeInTheDocument()
     );
     await user.selectOptions(screen.getByLabelText(/Department/i), '65b000000000000000000011');
     await user.selectOptions(screen.getByLabelText(/Batch\/Year of Graduation/i), '2021');
-    await user.click(screen.getByRole('button', { name: /Next/i }));
+    await user.click(screen.getByRole('button', { name: /Continue to Career/i }));
 
     await waitFor(() =>
       expect(screen.getByLabelText(/Current Company/i)).toBeInTheDocument()
     );
     await user.type(screen.getByLabelText(/Current Company/i), 'L&T Construction');
-    await user.click(screen.getByRole('button', { name: /Complete Registration/i }));
+    await user.click(screen.getByRole('button', { name: /Join the Network/i }));
 
     await waitFor(() => {
       expect(screen.getByText('Network failure')).toBeInTheDocument();
     });
-    expect(screen.queryByText(/Thank You for Filling the Form/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Welcome to the Network!/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Current Company/i)).toHaveValue('L&T Construction');
   });
 });

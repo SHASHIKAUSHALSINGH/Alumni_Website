@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useSyncExternalStore } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Users,
@@ -24,500 +24,822 @@ import {
   X,
   Shield,
   ChevronRight,
+  Eye,
+  RotateCcw,
   type LucideIcon,
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { t } from '@/lib/i18n';
-import type { AdminRole } from '@/types';
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { adminApi, ApiError } from "@/lib/api";
+import {
+  ADMIN_PREVIEW_EVENT,
+  clearAdminPreview,
+  getAdminPreview,
+  setAdminPreview,
+  type AdminRolePreview,
+  type PreviewableAdminRole,
+} from "@/lib/adminPreview";
+import { t } from "@/lib/i18n";
+import type { AdminRole, Institution } from "@/types";
 
 interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
   roles: AdminRole[];
+  showPendingBadge?: boolean;
 }
 
-const ALL_NAV_ITEMS: NavItem[] = [
-  { label: t('admin.dashboard'), href: '/admin-portal-2025/dashboard', icon: LayoutDashboard, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'CONTENT_EDITOR'] },
-  { label: 'Alumni', href: '/admin-portal-2025/alumni', icon: Users, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
-  { label: 'Approvals', href: '/admin-portal-2025/approvals', icon: CheckSquare, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
-  { label: t('admin.bulkImport'), href: '/admin-portal-2025/bulk-import', icon: Upload, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
-  { label: t('admin.analytics'), href: '/admin-portal-2025/analytics', icon: BarChart3, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
-  { label: 'Institutions', href: '/admin-portal-2025/institutions', icon: Building2, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
-  { label: 'Featured Alumni', href: '/admin-portal-2025/featured-alumni', icon: Star, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'CONTENT_EDITOR'] },
-  { label: 'Success Stories', href: '/admin-portal-2025/success-stories', icon: Award, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'CONTENT_EDITOR'] },
-  { label: 'Opportunities', href: '/admin-portal-2025/opportunities', icon: Briefcase, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'CONTENT_EDITOR'] },
-  { label: 'Events', href: '/admin-portal-2025/events', icon: Calendar, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'CONTENT_EDITOR'] },
-  { label: 'Announcements', href: '/admin-portal-2025/announcements', icon: Megaphone, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'CONTENT_EDITOR'] },
-  { label: 'Mentorship', href: '/admin-portal-2025/mentorship', icon: UserCheck, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
-  { label: 'Enquiries', href: '/admin-portal-2025/enquiries', icon: MessageSquare, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
-  { label: 'Admin Users', href: '/admin-portal-2025/admin-users', icon: UserCog, roles: ['SUPER_ADMIN'] },
-  { label: 'Activity Logs', href: '/admin-portal-2025/activity-logs', icon: FileClock, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
-  { label: 'Settings', href: '/admin-portal-2025/settings', icon: Settings, roles: ['SUPER_ADMIN'] },
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    title: "OVERVIEW",
+    items: [
+      {
+        label: t("admin.dashboard"),
+        href: "/admin-portal-2025/dashboard",
+        icon: LayoutDashboard,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN", "CONTENT_EDITOR"],
+      },
+      {
+        label: t("admin.analytics"),
+        href: "/admin-portal-2025/analytics",
+        icon: BarChart3,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN"],
+      },
+    ],
+  },
+  {
+    title: "DIRECTORY & REVIEW",
+    items: [
+      {
+        label: "Approvals",
+        href: "/admin-portal-2025/approvals",
+        icon: CheckSquare,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN"],
+        showPendingBadge: true,
+      },
+      {
+        label: "Alumni",
+        href: "/admin-portal-2025/alumni",
+        icon: Users,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN"],
+      },
+      {
+        label: t("admin.bulkImport"),
+        href: "/admin-portal-2025/bulk-import",
+        icon: Upload,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN"],
+      },
+      {
+        label: "Institutions",
+        href: "/admin-portal-2025/institutions",
+        icon: Building2,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN"],
+      },
+    ],
+  },
+  {
+    title: "COMMUNITY",
+    items: [
+      {
+        label: "Featured Alumni",
+        href: "/admin-portal-2025/featured-alumni",
+        icon: Star,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN", "CONTENT_EDITOR"],
+      },
+      {
+        label: "Success Stories",
+        href: "/admin-portal-2025/success-stories",
+        icon: Award,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN", "CONTENT_EDITOR"],
+      },
+      {
+        label: "Opportunities",
+        href: "/admin-portal-2025/opportunities",
+        icon: Briefcase,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN", "CONTENT_EDITOR"],
+      },
+      {
+        label: "Events",
+        href: "/admin-portal-2025/events",
+        icon: Calendar,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN", "CONTENT_EDITOR"],
+      },
+      {
+        label: "Announcements",
+        href: "/admin-portal-2025/announcements",
+        icon: Megaphone,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN", "CONTENT_EDITOR"],
+      },
+      {
+        label: "Mentorship",
+        href: "/admin-portal-2025/mentorship",
+        icon: UserCheck,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN"],
+      },
+      {
+        label: "Enquiries",
+        href: "/admin-portal-2025/enquiries",
+        icon: MessageSquare,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN"],
+      },
+    ],
+  },
+  {
+    title: "SYSTEM",
+    items: [
+      {
+        label: "Admin Users",
+        href: "/admin-portal-2025/admin-users",
+        icon: UserCog,
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        label: "Activity Logs",
+        href: "/admin-portal-2025/activity-logs",
+        icon: FileClock,
+        roles: ["SUPER_ADMIN", "INSTITUTION_ADMIN"],
+      },
+      {
+        label: "Settings",
+        href: "/admin-portal-2025/settings",
+        icon: Settings,
+        roles: ["SUPER_ADMIN"],
+      },
+    ],
+  },
 ];
 
+function normalizeClientRole(
+  parsed?: { normalizedRole?: string; role?: string } | null
+): AdminRole {
+  const candidate = (
+    parsed?.normalizedRole ||
+    parsed?.role ||
+    "SUPER_ADMIN"
+  ).toUpperCase();
+  if (candidate === "INSTITUTION_ADMIN" || candidate === "CONTENT_EDITOR") {
+    return candidate;
+  }
+  return "SUPER_ADMIN";
+}
+
 function getStoredAdminRole(): AdminRole {
-  if (typeof window === 'undefined') return 'SUPER_ADMIN';
+  if (typeof window === "undefined") return "SUPER_ADMIN";
   try {
-    const raw = localStorage.getItem('adminUser');
-    if (!raw) return 'SUPER_ADMIN';
-    const parsed = JSON.parse(raw) as { normalizedRole?: string; role?: string };
-    const candidate = (parsed.normalizedRole || parsed.role || 'SUPER_ADMIN').toUpperCase();
-    if (candidate === 'INSTITUTION_ADMIN' || candidate === 'CONTENT_EDITOR') {
-      return candidate;
-    }
-    return 'SUPER_ADMIN';
+    const raw = localStorage.getItem("adminUser");
+    if (!raw) return "SUPER_ADMIN";
+    const parsed = JSON.parse(raw) as {
+      normalizedRole?: string;
+      role?: string;
+    };
+    return normalizeClientRole(parsed);
   } catch {
-    return 'SUPER_ADMIN';
+    return "SUPER_ADMIN";
   }
 }
 
+const ROLE_LABELS: Record<AdminRole, string> = {
+  SUPER_ADMIN: "Super Admin",
+  INSTITUTION_ADMIN: "Institution Admin",
+  CONTENT_EDITOR: "Content Editor",
+};
+
 const subscribeAuthStore = () => () => {};
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pendingCount, setPendingCount] = useState<number>(0);
+  const [verifiedRole, setVerifiedRole] = useState<AdminRole | null>(null);
+  const [preview, setPreview] = useState<AdminRolePreview | null>(() =>
+    getAdminPreview()
+  );
+  const [previewModalOpen, setPreviewModalOpen] = useState(false);
+  const [previewInstitutions, setPreviewInstitutions] = useState<Institution[]>([]);
+  const [previewLoadingInsts, setPreviewLoadingInsts] = useState(false);
+  const [previewDraftRole, setPreviewDraftRole] =
+    useState<PreviewableAdminRole>("INSTITUTION_ADMIN");
+  const [previewDraftInstIds, setPreviewDraftInstIds] = useState<string[]>([]);
+  const [previewError, setPreviewError] = useState<string | null>(null);
 
-  // Check if we're on the login page
-  const isLoginPage = pathname === '/admin-portal-2025';
+  const isLoginPage = pathname === "/admin-portal-2025";
 
   const isAuthenticated = useSyncExternalStore(
     subscribeAuthStore,
-    () => (isLoginPage ? true : Boolean(localStorage.getItem('adminToken'))),
+    () => (isLoginPage ? true : Boolean(localStorage.getItem("adminToken"))),
     () => null
   );
 
-  const currentRole = useSyncExternalStore(
+  const storedRole = useSyncExternalStore(
     subscribeAuthStore,
     getStoredAdminRole,
-    () => 'SUPER_ADMIN' as AdminRole
+    () => "SUPER_ADMIN" as AdminRole
   );
 
-  const navItems = ALL_NAV_ITEMS.filter((item) => item.roles.includes(currentRole));
+  const realRole = verifiedRole ?? storedRole;
+  const activePreview = realRole === "SUPER_ADMIN" ? preview : null;
+  const currentRole: AdminRole = activePreview ? activePreview.role : realRole;
+  const previewKey = activePreview
+    ? `${activePreview.role}:${activePreview.institutionIds.join(",")}`
+    : realRole;
+
+  const filteredGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => item.roles.includes(currentRole)),
+  })).filter((group) => group.items.length > 0);
+
+  const refreshPendingCount = useCallback(() => {
+    if (isLoginPage) return;
+    const token = localStorage.getItem("adminToken");
+    if (!token) return;
+    void adminApi
+      .getDashboardStats(token)
+      .then((res) => {
+        const data = res?.data as { pendingApprovals?: number } | undefined;
+        if (typeof data?.pendingApprovals === "number") {
+          setPendingCount(data.pendingApprovals);
+        }
+      })
+      .catch(() => {
+        // Non-blocking badge refresh
+      });
+  }, [isLoginPage]);
 
   useEffect(() => {
-    if (!isLoginPage && !localStorage.getItem('adminToken')) {
-      router.push('/admin-portal-2025');
+    if (isLoginPage) return;
+    const token = localStorage.getItem("adminToken");
+    if (!token) {
+      router.push("/admin-portal-2025");
+      return;
     }
-  }, [pathname, isLoginPage, router]);
+    let cancelled = false;
+    void adminApi
+      .verify(token)
+      .then((res) => {
+        if (cancelled) return;
+        const adminData = res?.data?.admin as
+          | { realRole?: string; normalizedRole?: string; role?: string }
+          | undefined;
+        if (adminData) {
+          localStorage.setItem("adminUser", JSON.stringify(adminData));
+          const resolvedRealRole = normalizeClientRole({
+            normalizedRole: adminData.realRole || adminData.normalizedRole,
+            role: adminData.role,
+          });
+          setVerifiedRole(resolvedRealRole);
+          if (resolvedRealRole !== "SUPER_ADMIN") {
+            clearAdminPreview();
+            setPreview(null);
+          }
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.status === 401) {
+          clearAdminPreview();
+          localStorage.removeItem("adminToken");
+          localStorage.removeItem("adminUser");
+          router.push("/admin-portal-2025");
+        }
+      });
 
-  const handleLogout = () => {
-    localStorage.removeItem('adminToken');
-    localStorage.removeItem('adminUser');
-    router.push('/admin-portal-2025');
+    void adminApi
+      .getDashboardStats(token)
+      .then((res) => {
+        if (cancelled) return;
+        const data = res?.data as { pendingApprovals?: number } | undefined;
+        if (typeof data?.pendingApprovals === "number") {
+          setPendingCount(data.pendingApprovals);
+        }
+      })
+      .catch(() => {
+        // Non-blocking badge refresh
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, isLoginPage, router, previewKey]);
+
+  useEffect(() => {
+    const onPreviewChanged = () => {
+      setPreview(getAdminPreview());
+    };
+    window.addEventListener(ADMIN_PREVIEW_EVENT, onPreviewChanged);
+    return () =>
+      window.removeEventListener(ADMIN_PREVIEW_EVENT, onPreviewChanged);
+  }, []);
+
+  const openPreviewModal = async () => {
+    const token = localStorage.getItem("adminToken");
+    if (!token) return;
+    setPreviewError(null);
+    setPreviewDraftRole(activePreview?.role || "INSTITUTION_ADMIN");
+    setPreviewDraftInstIds(activePreview?.institutionIds || []);
+    setPreviewModalOpen(true);
+    setPreviewLoadingInsts(true);
+    try {
+      const res = await adminApi.getInstitutions(token, { skipPreview: true });
+      const list = Array.isArray(res?.data) ? (res.data as Institution[]) : [];
+      setPreviewInstitutions(list);
+      if (!activePreview && list.length > 0) {
+        setPreviewDraftInstIds([list[0]._id]);
+      }
+    } catch {
+      setPreviewError("Failed to load institutions for preview.");
+    } finally {
+      setPreviewLoadingInsts(false);
+    }
   };
 
-  // For login page, render children directly without sidebar
+  const handleStartPreview = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPreviewError(null);
+    if (
+      previewDraftRole === "INSTITUTION_ADMIN" &&
+      previewDraftInstIds.length === 0
+    ) {
+      setPreviewError("Select at least one campus to preview as Institution Admin.");
+      return;
+    }
+    const selectedNames = previewInstitutions
+      .filter((inst) => previewDraftInstIds.includes(inst._id))
+      .map((inst) => inst.shortName || inst.name);
+
+    setAdminPreview({
+      role: previewDraftRole,
+      institutionIds: previewDraftInstIds,
+      institutionNames: selectedNames,
+    });
+    setPreviewModalOpen(false);
+    if (
+      pathname === "/admin-portal-2025/admin-users" ||
+      pathname === "/admin-portal-2025/settings"
+    ) {
+      router.push("/admin-portal-2025/dashboard");
+    }
+  };
+
+  const handleExitPreview = () => {
+    clearAdminPreview();
+    setPreview(null);
+  };
+
+  useEffect(() => {
+    const onQueueChanged = () => {
+      refreshPendingCount();
+    };
+    window.addEventListener("admin-pending-updated", onQueueChanged);
+    return () =>
+      window.removeEventListener("admin-pending-updated", onQueueChanged);
+  }, [refreshPendingCount]);
+
+  const handleLogout = () => {
+    clearAdminPreview();
+    localStorage.removeItem("adminToken");
+    localStorage.removeItem("adminUser");
+    router.push("/admin-portal-2025");
+  };
+
   if (isLoginPage) {
     return <>{children}</>;
   }
 
-  // Loading state
   if (isAuthenticated === null) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        backgroundColor: '#0f172a',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
-        <div style={{
-          width: '40px',
-          height: '40px',
-          border: '3px solid #1e293b',
-          borderTop: '3px solid #3b82f6',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite',
-        }} />
-        <style jsx global>{`
-          @keyframes spin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-          }
-        `}</style>
+      <div className="min-h-screen bg-[#0A0D09] flex items-center justify-center">
+        <div className="w-10 h-10 rounded-full border-2 border-[#EBE7E2]/15 border-t-[#C6F432] animate-spin" />
       </div>
     );
   }
 
   if (!isAuthenticated) return null;
 
+  const renderNavGroups = (expanded: boolean, closeMobile?: () => void) => (
+    <nav className="flex-1 px-2.5 py-3 overflow-y-auto space-y-5">
+      {filteredGroups.map((group) => (
+        <div key={group.title}>
+          {expanded && (
+            <p className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#EBE7E2]/40">
+              {group.title}
+            </p>
+          )}
+          <div className="flex flex-col gap-0.5">
+            {group.items.map((item) => {
+              const isActive = pathname === item.href;
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.href}
+                  type="button"
+                  title={!expanded ? item.label : undefined}
+                  onClick={() => {
+                    router.push(item.href);
+                    closeMobile?.();
+                  }}
+                  className={`relative w-full flex items-center ${
+                    expanded ? "justify-between px-3" : "justify-center px-2"
+                  } py-2.5 rounded-lg text-sm transition-all duration-150 cursor-pointer ${
+                    isActive
+                      ? "bg-[#F43F9E]/12 text-[#EBE7E2] font-semibold border-l-2 border-[#F43F9E] rounded-l-none"
+                      : "text-[#EBE7E2]/60 hover:text-[#EBE7E2] hover:bg-[#EBE7E2]/[0.04] border-l-2 border-transparent"
+                  }`}
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Icon
+                      className={`w-[18px] h-[18px] shrink-0 ${
+                        isActive ? "text-[#F43F9E]" : "text-[#EBE7E2]/55"
+                      }`}
+                    />
+                    {expanded && (
+                      <span className="truncate">{item.label}</span>
+                    )}
+                  </span>
+
+                  {item.showPendingBadge && pendingCount > 0 && (
+                    expanded ? (
+                      <span className="ml-2 px-2 py-0.5 rounded-full bg-[#F43F9E] text-[#0A0D09] text-[11px] font-bold tabular-nums shrink-0 shadow-[0_0_12px_rgba(244,63,158,0.4)]">
+                        {pendingCount}
+                      </span>
+                    ) : (
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#F43F9E]" />
+                    )
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#0f172a' }}>
+    <div
+      className="flex min-h-screen bg-[#0A0D09] text-[#EBE7E2] relative"
+      style={{
+        backgroundImage:
+          "radial-gradient(600px circle at 92% 6%, rgba(244, 63, 158, 0.08), transparent 60%), radial-gradient(520px circle at 76% 14%, rgba(198, 244, 50, 0.06), transparent 62%)",
+      }}
+    >
       {/* Desktop Sidebar */}
       <motion.aside
         initial={false}
-        animate={{ width: sidebarOpen ? 260 : 72 }}
-        transition={{ duration: 0.3, ease: 'easeInOut' }}
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          height: '100vh',
-          background: 'linear-gradient(180deg, #1e293b 0%, #0f172a 100%)',
-          borderRight: '1px solid #1e293b',
-          zIndex: 40,
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-        className="hidden-mobile"
+        animate={{ width: sidebarOpen ? 264 : 74 }}
+        transition={{ duration: 0.25, ease: "easeInOut" }}
+        className="hidden md:flex fixed top-0 left-0 h-screen bg-[#131711] border-r border-[#EBE7E2]/[0.08] z-40 flex-col overflow-hidden"
       >
         {/* Sidebar Header */}
-        <div style={{
-          padding: sidebarOpen ? '1.25rem 1.5rem' : '1.25rem 0.75rem',
-          borderBottom: '1px solid rgba(255,255,255,0.06)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: sidebarOpen ? 'space-between' : 'center',
-          gap: '0.75rem',
-          minHeight: '64px',
-        }}>
+        <div
+          className={`min-h-16 border-b border-[#EBE7E2]/[0.08] flex items-center ${
+            sidebarOpen ? "justify-between px-4" : "justify-center px-2"
+          } gap-2`}
+        >
           {sidebarOpen && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}
-            >
-              <div style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '10px',
-                background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}>
-                <Shield style={{ width: '18px', height: '18px', color: 'white' }} />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-[#1E241B] border border-[#F43F9E]/35 flex items-center justify-center shrink-0 shadow-[0_0_18px_rgba(244,63,158,0.18)]">
+                <Shield className="w-4 h-4 text-[#C6F432]" />
               </div>
-              <div>
-                <p style={{ color: 'white', fontSize: '0.9rem', fontWeight: '600', lineHeight: 1.2 }}>Admin Panel</p>
-                <p style={{ color: '#64748b', fontSize: '0.7rem' }}>Alumni Network</p>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#EBE7E2] leading-tight truncate">
+                  Admin Studio
+                </p>
+                <p className="text-[11px] text-[#C6F432]/80 font-medium truncate">
+                  {activePreview
+                    ? `Preview: ${ROLE_LABELS[activePreview.role]}`
+                    : ROLE_LABELS[currentRole]}
+                </p>
               </div>
-            </motion.div>
+            </div>
           )}
           <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            style={{
-              background: 'rgba(255,255,255,0.05)',
-              border: 'none',
-              borderRadius: '8px',
-              padding: '6px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#94a3b8',
-              transition: 'all 0.2s',
-            }}
+            type="button"
+            onClick={() => setSidebarOpen((prev) => !prev)}
+            aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+            className="p-1.5 rounded-lg bg-[#EBE7E2]/[0.05] hover:bg-[#EBE7E2]/[0.1] text-[#EBE7E2]/65 hover:text-[#EBE7E2] transition-colors cursor-pointer shrink-0"
           >
-            <ChevronRight style={{
-              width: '18px',
-              height: '18px',
-              transform: sidebarOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-              transition: 'transform 0.3s',
-            }} />
+            <ChevronRight
+              className={`w-4 h-4 transition-transform duration-200 ${
+                sidebarOpen ? "rotate-180" : "rotate-0"
+              }`}
+            />
           </button>
         </div>
 
-        {/* Navigation Links */}
-        <nav style={{ flex: 1, padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '3px', overflowY: 'auto' }}>
-          {navItems.map((item) => {
-            const isActive = pathname === item.href;
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.href}
-                onClick={() => router.push(item.href)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  padding: sidebarOpen ? '0.65rem 0.85rem' : '0.65rem',
-                  justifyContent: sidebarOpen ? 'flex-start' : 'center',
-                  borderRadius: '10px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: '0.875rem',
-                  fontWeight: isActive ? '600' : '400',
-                  color: isActive ? 'white' : '#94a3b8',
-                  background: isActive
-                    ? 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(139,92,246,0.15))'
-                    : 'transparent',
-                  boxShadow: isActive ? 'inset 0 0 0 1px rgba(59,130,246,0.3)' : 'none',
-                  transition: 'all 0.2s',
-                  width: '100%',
-                  textAlign: 'left',
-                  position: 'relative',
-                }}
-              >
-                {isActive && (
-                  <div style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    width: '3px',
-                    height: '60%',
-                    borderRadius: '0 4px 4px 0',
-                    background: 'linear-gradient(180deg, #3b82f6, #8b5cf6)',
-                  }} />
-                )}
-                <Icon style={{ width: '20px', height: '20px', flexShrink: 0 }} />
-                {sidebarOpen && <span>{item.label}</span>}
-              </button>
-            );
-          })}
-        </nav>
+        {/* Grouped Navigation */}
+        {renderNavGroups(sidebarOpen)}
 
-        {/* Logout Button */}
-        <div style={{
-          padding: '1rem 0.75rem',
-          borderTop: '1px solid rgba(255,255,255,0.06)',
-        }}>
+        {/* Role Preview & Logout Footer */}
+        <div className="p-2.5 border-t border-[#EBE7E2]/[0.08] space-y-1">
+          {realRole === "SUPER_ADMIN" && (
+            <button
+              type="button"
+              onClick={() => void openPreviewModal()}
+              title={!sidebarOpen ? "View As Role" : undefined}
+              className={`w-full flex items-center ${
+                sidebarOpen ? "justify-start px-3" : "justify-center px-2"
+              } gap-3 py-2.5 rounded-lg text-sm font-medium ${
+                activePreview
+                  ? "text-[#FFB800] bg-[#FFB800]/10 hover:bg-[#FFB800]/15"
+                  : "text-[#C6F432] hover:bg-[#C6F432]/10"
+              } transition-colors cursor-pointer`}
+            >
+              <Eye className="w-[18px] h-[18px] shrink-0" />
+              {sidebarOpen && (
+                <span>{activePreview ? "Switch Preview Role" : "View As Role"}</span>
+              )}
+            </button>
+          )}
           <button
+            type="button"
             onClick={handleLogout}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.75rem',
-              padding: sidebarOpen ? '0.65rem 0.85rem' : '0.65rem',
-              justifyContent: sidebarOpen ? 'flex-start' : 'center',
-              borderRadius: '10px',
-              border: 'none',
-              cursor: 'pointer',
-              fontSize: '0.875rem',
-              color: '#ef4444',
-              background: 'transparent',
-              transition: 'all 0.2s',
-              width: '100%',
-              textAlign: 'left',
-            }}
+            className={`w-full flex items-center ${
+              sidebarOpen ? "justify-start px-3" : "justify-center px-2"
+            } gap-3 py-2.5 rounded-lg text-sm font-medium text-[#FF4D5E] hover:bg-[#FF4D5E]/10 transition-colors cursor-pointer`}
           >
-            <LogOut style={{ width: '20px', height: '20px', flexShrink: 0 }} />
+            <LogOut className="w-[18px] h-[18px] shrink-0" />
             {sidebarOpen && <span>Logout</span>}
           </button>
         </div>
       </motion.aside>
 
       {/* Mobile Top Bar */}
-      <div
-        className="show-mobile"
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: '60px',
-          background: 'linear-gradient(180deg, #1e293b 0%, #0f172a 100%)',
-          borderBottom: '1px solid #1e293b',
-          zIndex: 40,
-          display: 'none',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0 1rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{
-            width: '32px',
-            height: '32px',
-            borderRadius: '8px',
-            background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <Shield style={{ width: '16px', height: '16px', color: 'white' }} />
+      <div className="md:hidden fixed top-0 inset-x-0 h-14 bg-[#131711]/95 backdrop-blur-md border-b border-[#EBE7E2]/[0.08] z-40 flex items-center justify-between px-4">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#1E241B] border border-[#F43F9E]/35 flex items-center justify-center">
+            <Shield className="w-4 h-4 text-[#C6F432]" />
           </div>
-          <span style={{ color: 'white', fontWeight: '600', fontSize: '0.9rem' }}>Admin Panel</span>
+          <span className="text-sm font-bold text-[#EBE7E2]">Admin Studio</span>
+          {pendingCount > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-[#F43F9E] text-[#0A0D09] text-[10px] font-bold">
+              {pendingCount} pending
+            </span>
+          )}
         </div>
         <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: 'white',
-            cursor: 'pointer',
-            padding: '4px',
-          }}
+          type="button"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          aria-label="Toggle admin menu"
+          className="p-1.5 rounded-lg text-[#EBE7E2]/80 hover:bg-[#EBE7E2]/[0.08] cursor-pointer"
         >
-          {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
       </div>
 
-      {/* Mobile Menu Overlay */}
+      {/* Mobile Drawer */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setMobileMenuOpen(false)}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              backgroundColor: 'rgba(0,0,0,0.6)',
-              zIndex: 45,
-            }}
-            className="show-mobile"
-          />
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            initial={{ x: '-100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '-100%' }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            style={{
-              position: 'fixed',
-              top: 0,
-              left: 0,
-              width: '280px',
-              height: '100vh',
-              background: 'linear-gradient(180deg, #1e293b 0%, #0f172a 100%)',
-              zIndex: 50,
-              display: 'flex',
-              flexDirection: 'column',
-              padding: '1.5rem 1rem',
-            }}
-            className="show-mobile"
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '10px',
-                  background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                  <Shield style={{ width: '18px', height: '18px', color: 'white' }} />
-                </div>
-                <span style={{ color: 'white', fontWeight: '600' }}>Admin Panel</span>
-              </div>
-              <button
-                onClick={() => setMobileMenuOpen(false)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#94a3b8',
-                  cursor: 'pointer',
-                }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px', overflowY: 'auto' }}>
-              {navItems.map((item) => {
-                const isActive = pathname === item.href;
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.href}
-                    onClick={() => {
-                      router.push(item.href);
-                      setMobileMenuOpen(false);
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.75rem',
-                      padding: '0.75rem 1rem',
-                      borderRadius: '10px',
-                      border: 'none',
-                      cursor: 'pointer',
-                      fontSize: '0.9rem',
-                      fontWeight: isActive ? '600' : '400',
-                      color: isActive ? 'white' : '#94a3b8',
-                      background: isActive
-                        ? 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(139,92,246,0.15))'
-                        : 'transparent',
-                      width: '100%',
-                      textAlign: 'left',
-                    }}
-                  >
-                    <Icon style={{ width: '20px', height: '20px' }} />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-
-            <button
-              onClick={handleLogout}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.75rem',
-                padding: '0.75rem 1rem',
-                borderRadius: '10px',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '0.9rem',
-                color: '#ef4444',
-                background: 'transparent',
-                width: '100%',
-                textAlign: 'left',
-              }}
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileMenuOpen(false)}
+              className="md:hidden fixed inset-0 bg-[#0A0D09]/75 backdrop-blur-xs z-45"
+            />
+            <motion.div
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", damping: 26, stiffness: 240 }}
+              className="md:hidden fixed top-0 left-0 w-72 h-screen bg-[#131711] border-r border-[#EBE7E2]/[0.08] z-50 flex flex-col"
             >
-              <LogOut style={{ width: '20px', height: '20px' }} />
-              <span>Logout</span>
-            </button>
-          </motion.div>
+              <div className="h-14 px-4 border-b border-[#EBE7E2]/[0.08] flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[#1E241B] border border-[#F43F9E]/35 flex items-center justify-center">
+                    <Shield className="w-4 h-4 text-[#C6F432]" />
+                  </div>
+                  <span className="text-sm font-bold text-[#EBE7E2]">
+                    Admin Studio
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="p-1.5 rounded-lg text-[#EBE7E2]/65 hover:text-[#EBE7E2]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              {renderNavGroups(true, () => setMobileMenuOpen(false))}
+              <div className="p-3 border-t border-[#EBE7E2]/[0.08] space-y-1">
+                {realRole === "SUPER_ADMIN" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      void openPreviewModal();
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[#C6F432] hover:bg-[#C6F432]/10 cursor-pointer"
+                  >
+                    <Eye className="w-[18px] h-[18px]" />
+                    <span>{activePreview ? "Switch Preview Role" : "View As Role"}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[#FF4D5E] hover:bg-[#FF4D5E]/10 cursor-pointer"
+                >
+                  <LogOut className="w-[18px] h-[18px]" />
+                  <span>Logout</span>
+                </button>
+              </div>
+            </motion.div>
+          </>
         )}
       </AnimatePresence>
 
       {/* Main Content */}
       <motion.main
         initial={false}
-        animate={{ marginLeft: sidebarOpen ? 260 : 72 }}
-        transition={{ duration: 0.3, ease: 'easeInOut' }}
-        style={{
-          flex: 1,
-          minHeight: '100vh',
-          backgroundColor: '#0f172a',
-        }}
-        className="main-content"
+        animate={{ marginLeft: sidebarOpen ? 264 : 74 }}
+        transition={{ duration: 0.25, ease: "easeInOut" }}
+        className="flex-1 min-w-0 min-h-screen pt-14 md:pt-0 max-md:!ml-0"
       >
-        {children}
+        {activePreview && (
+          <div className="sticky top-0 z-30 bg-[#1B180B]/95 backdrop-blur-md border-b border-[#FFB800]/35 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[#EBE7E2] min-w-0">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFB800]/20 border border-[#FFB800]/40 text-[#FFB800] font-semibold text-xs shrink-0">
+                <Eye className="w-3.5 h-3.5" />
+                View As Mode
+              </span>
+              <span className="truncate">
+                Previewing as{" "}
+                <strong className="text-[#FFB800]">
+                  {ROLE_LABELS[activePreview.role]}
+                </strong>
+                {activePreview.institutionNames.length > 0 && (
+                  <>
+                    {" "}
+                    •{" "}
+                    <span className="text-[#EBE7E2]/80">
+                      {activePreview.institutionNames.join(", ")}
+                    </span>
+                  </>
+                )}
+                <span className="hidden lg:inline text-[#EBE7E2]/50">
+                  {" "}
+                  (Your Super Admin role is unchanged)
+                </span>
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void openPreviewModal()}
+                className="h-8 px-3 rounded-lg bg-[#EBE7E2]/[0.06] hover:bg-[#EBE7E2]/[0.12] border border-[#EBE7E2]/15 text-xs font-medium text-[#EBE7E2] transition-colors cursor-pointer"
+              >
+                Change
+              </button>
+              <button
+                type="button"
+                onClick={handleExitPreview}
+                className="h-8 px-3 rounded-lg bg-[#C6F432] hover:bg-[#d4fa52] text-[#0A0D09] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Exit Preview → Super Admin</span>
+              </button>
+            </div>
+          </div>
+        )}
+        <div key={previewKey}>{children}</div>
       </motion.main>
 
-      <style>{`
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
+      {/* View As Role Preview Modal */}
+      {previewModalOpen && realRole === "SUPER_ADMIN" && (
+        <div className="fixed inset-0 z-50 bg-[#0A0D09]/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleStartPreview}
+            className="w-full max-w-md rounded-2xl bg-[#131711] border border-[#EBE7E2]/15 p-6 shadow-2xl"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-base font-bold text-[#EBE7E2]">
+                  View As Another Role
+                </h2>
+                <p className="text-xs text-[#EBE7E2]/55 mt-0.5">
+                  Safely test campus-scoped views &amp; approvals without changing your Super Admin account.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewModalOpen(false)}
+                className="p-1.5 rounded-lg text-[#EBE7E2]/60 hover:text-[#EBE7E2] hover:bg-[#EBE7E2]/[0.08] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-        .hidden-mobile {
-          display: flex !important;
-        }
-        .show-mobile {
-          display: none !important;
-        }
+            {previewError && (
+              <div className="mb-3 rounded-xl bg-[#FF4D5E]/15 border border-[#FF4D5E]/35 text-[#FF4D5E] px-3 py-2 text-xs font-medium">
+                {previewError}
+              </div>
+            )}
 
-        @media (max-width: 768px) {
-          .hidden-mobile {
-            display: none !important;
-          }
-          .show-mobile {
-            display: flex !important;
-          }
-          .main-content {
-            margin-left: 0 !important;
-            padding-top: 60px;
-          }
-        }
-      `}</style>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#EBE7E2]/55 mb-1.5">
+                  Role to Preview
+                </label>
+                <select
+                  value={previewDraftRole}
+                  onChange={(e) => {
+                    setPreviewError(null);
+                    setPreviewDraftRole(e.target.value as PreviewableAdminRole);
+                  }}
+                  className="w-full h-10 px-3 rounded-xl bg-[#0A0D09] border border-[#EBE7E2]/15 text-sm text-[#EBE7E2] outline-none focus:border-[#C6F432]"
+                >
+                  <option value="INSTITUTION_ADMIN">Institution Admin</option>
+                  <option value="CONTENT_EDITOR">Content Editor</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#EBE7E2]/55 mb-1.5">
+                  Scoped Institutions
+                </label>
+                <div className="rounded-xl bg-[#0A0D09] border border-[#EBE7E2]/12 p-3 space-y-2 max-h-48 overflow-y-auto">
+                  {previewLoadingInsts ? (
+                    <p className="text-xs text-[#EBE7E2]/55">Loading institutions...</p>
+                  ) : previewInstitutions.length === 0 ? (
+                    <p className="text-xs text-[#EBE7E2]/55">No institutions found.</p>
+                  ) : (
+                    previewInstitutions.map((inst) => (
+                      <label
+                        key={inst._id}
+                        className="flex items-start gap-2.5 text-xs text-[#EBE7E2]/85 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          className="mt-0.5 accent-[#C6F432]"
+                          checked={previewDraftInstIds.includes(inst._id)}
+                          onChange={(e) => {
+                            setPreviewError(null);
+                            setPreviewDraftInstIds((prev) =>
+                              e.target.checked
+                                ? [...prev, inst._id]
+                                : prev.filter((id) => id !== inst._id)
+                            );
+                          }}
+                        />
+                        <span>
+                          {inst.name}{" "}
+                          <span className="text-[#EBE7E2]/45">
+                            ({inst.shortName})
+                          </span>
+                        </span>
+                      </label>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 mt-5 pt-4 border-t border-[#EBE7E2]/[0.08]">
+              {activePreview ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleExitPreview();
+                    setPreviewModalOpen(false);
+                  }}
+                  className="text-xs font-semibold text-[#C6F432] hover:underline cursor-pointer"
+                >
+                  Return to Super Admin
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPreviewModalOpen(false)}
+                  className="h-9 px-3.5 rounded-xl border border-[#EBE7E2]/15 text-xs font-medium text-[#EBE7E2]/80 hover:text-[#EBE7E2] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="h-9 px-4 rounded-xl bg-[#C6F432] hover:bg-[#d4fa52] text-[#0A0D09] text-xs font-bold cursor-pointer"
+                >
+                  Start Preview
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

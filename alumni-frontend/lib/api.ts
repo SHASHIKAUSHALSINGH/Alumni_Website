@@ -11,6 +11,7 @@ import type {
   SuccessStory,
   WebsiteSettingsData,
 } from '@/types';
+import { getAdminPreview } from '@/lib/adminPreview';
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -449,6 +450,27 @@ export const mentorshipApi = {
   },
 };
 
+const buildAdminHeaders = (
+  token: string,
+  extra: Record<string, string> = {},
+  includePreview = true
+): Record<string, string> => {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${token}`,
+    ...extra,
+  };
+  if (includePreview) {
+    const preview = getAdminPreview();
+    if (preview) {
+      headers['X-Preview-Role'] = preview.role;
+      if (preview.institutionIds.length > 0) {
+        headers['X-Preview-Institutions'] = preview.institutionIds.join(',');
+      }
+    }
+  }
+  return headers;
+};
+
 export const adminApi = {
   login: async (username: string, password: string) => {
     const response = await fetch(`${API_BASE}/admin/login`, {
@@ -461,7 +483,7 @@ export const adminApi = {
 
   verify: async (token: string) => {
     const response = await fetch(`${API_BASE}/admin/verify`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, {}, false),
     });
     return handleResponse(response);
   },
@@ -469,7 +491,7 @@ export const adminApi = {
   getStats: async (token: string, institutionId?: string) => {
     const qs = institutionId ? `?institutionId=${encodeURIComponent(institutionId)}` : '';
     const response = await fetch(`${API_BASE}/admin/stats${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -477,7 +499,7 @@ export const adminApi = {
   getDashboardStats: async (token: string, institutionId?: string) => {
     const qs = institutionId ? `?institutionId=${encodeURIComponent(institutionId)}` : '';
     const response = await fetch(`${API_BASE}/admin/dashboard-stats${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -488,14 +510,14 @@ export const adminApi = {
   ) => {
     const qs = toQueryString(params);
     const response = await fetch(`${API_BASE}/admin/analytics?${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
 
   getPending: async (token: string, page = 1, limit = 10) => {
     const response = await fetch(`${API_BASE}/admin/pending?page=${page}&limit=${limit}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -503,7 +525,7 @@ export const adminApi = {
   getAll: async (token: string, params: Record<string, string | number | undefined> = {}) => {
     const qs = toQueryString({ limit: 'all', ...params });
     const response = await fetch(`${API_BASE}/admin/all?${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -511,7 +533,7 @@ export const adminApi = {
   getAlumniDirectory: async (token: string, params: Record<string, string | number | undefined> = {}) => {
     const qs = toQueryString(params);
     const response = await fetch(`${API_BASE}/admin/alumni?${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -519,10 +541,7 @@ export const adminApi = {
   createAlumni: async (token: string, data: Record<string, unknown>) => {
     const response = await fetch(`${API_BASE}/admin/alumni`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -531,10 +550,7 @@ export const adminApi = {
   approve: async (id: string, token: string, expectedStatus?: string) => {
     const response = await fetch(`${API_BASE}/admin/approve/${id}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(expectedStatus ? { expectedStatus } : {}),
     });
     return handleResponse(response);
@@ -543,10 +559,7 @@ export const adminApi = {
   reject: async (id: string, reason: string, token: string, expectedStatus?: string) => {
     const response = await fetch(`${API_BASE}/admin/reject/${id}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({ reason, expectedStatus }),
     });
     return handleResponse(response);
@@ -559,10 +572,7 @@ export const adminApi = {
   ) => {
     const response = await fetch(`${API_BASE}/admin/alumni/${encodeURIComponent(id)}/review`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),
     });
     return handleResponse(response);
@@ -571,10 +581,7 @@ export const adminApi = {
   updateVisibility: async (id: string, visibilityStatus: string, token: string) => {
     const response = await fetch(`${API_BASE}/admin/alumni/${encodeURIComponent(id)}/visibility`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({ visibilityStatus }),
     });
     return handleResponse(response);
@@ -587,10 +594,7 @@ export const adminApi = {
   ) => {
     const response = await fetch(`${API_BASE}/admin/alumni/${encodeURIComponent(id)}/feature`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),
     });
     return handleResponse(response);
@@ -607,10 +611,7 @@ export const adminApi = {
   ) => {
     const response = await fetch(`${API_BASE}/admin/alumni/bulk-action`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),
     });
     return handleResponse(response);
@@ -618,7 +619,14 @@ export const adminApi = {
 
   getAlumniHistory: async (id: string, token: string) => {
     const response = await fetch(`${API_BASE}/admin/alumni/${encodeURIComponent(id)}/history`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
+    });
+    return handleResponse(response);
+  },
+
+  getAlumniDuplicates: async (id: string, token: string) => {
+    const response = await fetch(`${API_BASE}/admin/alumni/${encodeURIComponent(id)}/duplicates`, {
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -626,10 +634,7 @@ export const adminApi = {
   update: async (id: string, data: Record<string, unknown>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/${id}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -638,7 +643,7 @@ export const adminApi = {
   delete: async (id: string, token: string) => {
     const response = await fetch(`${API_BASE}/admin/${id}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -648,7 +653,7 @@ export const adminApi = {
     formData.append('file', file);
     const response = await fetch(`${API_BASE}/admin/bulk-upload`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
       body: formData,
     });
     return handleResponse(response);
@@ -665,7 +670,7 @@ export const adminApi = {
     if (options.columnMapping) formData.append('columnMapping', JSON.stringify(options.columnMapping));
     const response = await fetch(`${API_BASE}/admin/import/preview`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
       body: formData,
     });
     return handleResponse(response);
@@ -682,7 +687,7 @@ export const adminApi = {
     if (options.columnMapping) formData.append('columnMapping', JSON.stringify(options.columnMapping));
     const response = await fetch(`${API_BASE}/admin/import/commit`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
       body: formData,
     });
     return handleResponse(response);
@@ -690,7 +695,7 @@ export const adminApi = {
 
   getImportHistory: async (token: string) => {
     const response = await fetch(`${API_BASE}/admin/import/history`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -701,16 +706,16 @@ export const adminApi = {
   },
 
   // Institutions & Departments Admin CMS
-  getInstitutions: async (token: string) => {
+  getInstitutions: async (token: string, options?: { skipPreview?: boolean }) => {
     const response = await fetch(`${API_BASE}/admin/institutions`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, {}, !options?.skipPreview),
     });
     return handleResponse(response);
   },
   createInstitution: async (data: Partial<Institution>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/institutions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -718,7 +723,7 @@ export const adminApi = {
   updateInstitution: async (id: string, data: Partial<Institution>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/institutions/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -726,14 +731,14 @@ export const adminApi = {
   getDepartments: async (token: string, institutionId?: string) => {
     const qs = institutionId ? `?institutionId=${encodeURIComponent(institutionId)}` : '';
     const response = await fetch(`${API_BASE}/admin/departments${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
   createDepartment: async (data: Partial<Department>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/departments`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -741,7 +746,7 @@ export const adminApi = {
   updateDepartment: async (id: string, data: Partial<Department>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/departments/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -750,14 +755,14 @@ export const adminApi = {
   // Admin Users & Activity Logs
   getAdminUsers: async (token: string) => {
     const response = await fetch(`${API_BASE}/admin/users`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
   createAdminUser: async (data: Record<string, unknown>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/users`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -765,7 +770,7 @@ export const adminApi = {
   updateAdminUser: async (id: string, data: Record<string, unknown>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/users/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -773,7 +778,7 @@ export const adminApi = {
   getActivityLogs: async (token: string, params: Record<string, string | number | undefined> = {}) => {
     const qs = toQueryString(params);
     const response = await fetch(`${API_BASE}/admin/activity-logs?${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -785,7 +790,7 @@ export const adminApi = {
   ) => {
     const qs = toQueryString(params);
     const response = await fetch(`${API_BASE}/admin/enquiries?${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -797,10 +802,7 @@ export const adminApi = {
   ) => {
     const response = await fetch(`${API_BASE}/admin/enquiries/${encodeURIComponent(id)}/status`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({ status }),
     });
     return handleResponse(response);
@@ -808,7 +810,7 @@ export const adminApi = {
 
   getSettings: async (token: string) => {
     const response = await fetch(`${API_BASE}/admin/settings`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -824,10 +826,7 @@ export const adminApi = {
   ) => {
     const response = await fetch(`${API_BASE}/admin/settings`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),
     });
     return handleResponse(response);
@@ -837,14 +836,14 @@ export const adminApi = {
   getAdminStories: async (token: string, params: Record<string, string | undefined> = {}) => {
     const qs = toQueryString(params);
     const response = await fetch(`${API_BASE}/admin/success-stories?${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
   createStory: async (data: Partial<SuccessStory>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/success-stories`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -852,7 +851,7 @@ export const adminApi = {
   moderateStory: async (id: string, data: Record<string, unknown>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/success-stories/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -861,14 +860,14 @@ export const adminApi = {
   getAdminOpportunities: async (token: string, params: Record<string, string | undefined> = {}) => {
     const qs = toQueryString(params);
     const response = await fetch(`${API_BASE}/admin/opportunities?${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
   createOpportunity: async (data: Partial<JobOpportunity>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/opportunities`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -876,7 +875,7 @@ export const adminApi = {
   moderateOpportunity: async (id: string, data: Record<string, unknown>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/opportunities/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -884,14 +883,14 @@ export const adminApi = {
 
   getAdminEvents: async (token: string) => {
     const response = await fetch(`${API_BASE}/admin/events`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
   createEvent: async (data: Partial<AlumniEvent>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/events`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -899,7 +898,7 @@ export const adminApi = {
   updateEvent: async (id: string, data: Partial<AlumniEvent>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/events/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -907,13 +906,13 @@ export const adminApi = {
   cancelEvent: async (id: string, token: string) => {
     const response = await fetch(`${API_BASE}/admin/events/${encodeURIComponent(id)}/cancel`, {
       method: 'PUT',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
   getEventParticipants: async (id: string, token: string) => {
     const response = await fetch(`${API_BASE}/admin/events/${encodeURIComponent(id)}/participants`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -922,7 +921,7 @@ export const adminApi = {
       `${API_BASE}/admin/events/${encodeURIComponent(eventId)}/participants/${encodeURIComponent(regId)}`,
       {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({ status }),
       }
     );
@@ -931,14 +930,14 @@ export const adminApi = {
 
   getAdminAnnouncements: async (token: string) => {
     const response = await fetch(`${API_BASE}/admin/announcements`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
   createAnnouncement: async (data: Partial<AnnouncementItem>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/announcements`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -946,7 +945,7 @@ export const adminApi = {
   updateAnnouncement: async (id: string, data: Partial<AnnouncementItem>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/announcements/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -954,14 +953,14 @@ export const adminApi = {
 
   getAdminGallery: async (token: string) => {
     const response = await fetch(`${API_BASE}/admin/gallery`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
   createGalleryItem: async (data: Partial<GalleryItem>, token: string) => {
     const response = await fetch(`${API_BASE}/admin/gallery`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(data),
     });
     return handleResponse(response);
@@ -969,7 +968,7 @@ export const adminApi = {
   deleteGalleryItem: async (id: string, token: string) => {
     const response = await fetch(`${API_BASE}/admin/gallery/${encodeURIComponent(id)}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -977,7 +976,7 @@ export const adminApi = {
   getAdminMentorshipRequests: async (token: string, status?: string) => {
     const qs = status ? `?status=${encodeURIComponent(status)}` : '';
     const response = await fetch(`${API_BASE}/admin/mentorship/requests${qs}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token),
     });
     return handleResponse(response);
   },
@@ -988,7 +987,7 @@ export const adminApi = {
   ) => {
     const response = await fetch(`${API_BASE}/admin/mentorship/requests/${encodeURIComponent(id)}/status`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: buildAdminHeaders(token, { 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),
     });
     return handleResponse(response);

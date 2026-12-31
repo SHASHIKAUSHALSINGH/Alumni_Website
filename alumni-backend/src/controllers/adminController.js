@@ -134,7 +134,7 @@ const getAdminStats = async (req, res) => {
       Alumni.find({ ...baseFilter, status: ALUMNI_STATUS.PENDING })
         .sort({ submittedAt: -1 })
         .limit(5)
-        .select('name email batch department submittedAt approvalStatus'),
+        .select('name email batch department submittedAt approvalStatus profilePhoto photo photoUrl'),
       Alumni.aggregate([
         { $match: { ...baseFilter, status: ALUMNI_STATUS.APPROVED } },
         { $group: { _id: '$batch', count: { $sum: 1 } } },
@@ -234,7 +234,7 @@ const getDashboardStats = async (req, res) => {
       Alumni.find({ ...baseFilter, status: ALUMNI_STATUS.PENDING })
         .sort({ submittedAt: -1 })
         .limit(6)
-        .select('name email batch department approvalStatus submittedAt')
+        .select('name email batch department approvalStatus submittedAt profilePhoto photo photoUrl')
     ]);
 
     return sendSuccess(res, {
@@ -387,6 +387,12 @@ const buildAdminAlumniQuery = (admin, rawQuery = {}) => {
     }
   }
 
+  if (rawQuery.isFeatured === 'true' || rawQuery.isFeatured === true) {
+    andConditions.push({ isFeatured: true });
+  } else if (rawQuery.isFeatured === 'false' || rawQuery.isFeatured === false) {
+    andConditions.push({ isFeatured: { $ne: true } });
+  }
+
   const q = normalizeText(rawQuery.q);
   if (q) {
     const rx = new RegExp(escapeRegex(q), 'i');
@@ -395,8 +401,11 @@ const buildAdminAlumniQuery = (admin, rawQuery = {}) => {
         { name: rx },
         { email: rx },
         { phone: rx },
+        { batch: rx },
         { company: rx },
+        { currentCompany: rx },
         { role: rx },
+        { currentDesignation: rx },
         { department: rx },
         { publicId: rx },
         { enrollmentNumber: rx }
@@ -708,6 +717,8 @@ const adminUpdateSchema = Joi.object({
   availableForMentorship: Joi.boolean().optional(),
   availableForReferrals: Joi.boolean().optional(),
   availableForGuestLecture: Joi.boolean().optional(),
+  allowContactRequests: Joi.boolean().optional(),
+  clearPhoto: Joi.boolean().optional(),
   isFeatured: Joi.boolean().optional(),
   featuredOrder: Joi.number().integer().min(0).max(9999).optional()
 });
@@ -811,25 +822,121 @@ const updateAlumni = async (req, res) => {
     if (value.availableForMentorship !== undefined) alumni.availableForMentorship = value.availableForMentorship;
     if (value.availableForReferrals !== undefined) alumni.availableForReferrals = value.availableForReferrals;
     if (value.availableForGuestLecture !== undefined) alumni.availableForGuestLecture = value.availableForGuestLecture;
+    if (value.allowContactRequests !== undefined) alumni.allowContactRequests = value.allowContactRequests;
+    if (value.clearPhoto === true) {
+      alumni.profilePhoto = '';
+      alumni.photo = '';
+      alumni.photoUrl = '';
+      alumni.photoPublicId = '';
+    }
     if (value.isFeatured !== undefined) alumni.isFeatured = value.isFeatured;
     if (value.featuredOrder !== undefined) alumni.featuredOrder = value.featuredOrder;
 
     await alumni.save();
+    await alumni.populate([
+      { path: 'institutionId', select: 'name shortName slug establishedYear' },
+      { path: 'departmentId', select: 'name slug' }
+    ]);
 
     await logAuditEvent({
       req,
       action: 'PROFILE_EDITED',
       entityType: 'Alumni',
       entityId: alumni._id,
-      institutionId: alumni.institutionId || null,
+      institutionId: alumni.institutionId?._id || alumni.institutionId || null,
       summary: `${req.admin.username} edited alumni profile ${alumni.name}`,
-      metadata: { updatedFields: Object.keys(value) }
+      metadata: {
+        updatedFields: Object.keys(value),
+        ...(value.clearPhoto ? { photoCleared: true } : {})
+      }
     });
 
     return sendSuccess(res, alumni, HTTP_STATUS.OK, 'Alumni updated successfully');
   } catch (error) {
     console.error('Error updating alumni:', error);
     return sendError(res, ERROR_MESSAGES.UPDATE_FAILED, HTTP_STATUS.INTERNAL_SERVER_ERROR);
+  }
+};
+
+/**
+ * GET /api/admin/alumni/:id/duplicates - Check for potential duplicate records across the directory
+ */
+const getAlumniDuplicates = async (req, res) => {
+  try {
+    const alumni = await Alumni.findById(req.params.id);
+    if (!alumni) {
+      return sendError(res, ERROR_MESSAGES.ALUMNI_NOT_FOUND, HTTP_STATUS.NOT_FOUND);
+    }
+
+    if (!canAccessInstitution(req.admin, alumni.institutionId)) {
+      return sendError(res, 'Forbidden for this institution record', HTTP_STATUS.FORBIDDEN);
+    }
+
+    const emailKey = (alumni.normalizedEmail || alumni.email || '').trim().toLowerCase();
+    const rawPhoneDigits = String(alumni.phone || alumni.mobile || '').replace(/\D/g, '');
+    const last10Phone = rawPhoneDigits.length >= 10 ? rawPhoneDigits.slice(-10) : '';
+
+    const matchConditions = [];
+    if (emailKey) {
+      matchConditions.push({ normalizedEmail: emailKey });
+      matchConditions.push({ email: emailKey });
+    }
+    if (last10Phone) {
+      const escapedPhone = last10Phone.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      matchConditions.push({ phone: { $regex: `${escapedPhone}$` } });
+      matchConditions.push({ mobile: { $regex: `${escapedPhone}$` } });
+    }
+
+    if (matchConditions.length === 0) {
+      return sendSuccess(res, { matches: [] });
+    }
+
+    const candidates = await Alumni.find({
+      _id: { $ne: alumni._id },
+      $or: matchConditions
+    })
+      .select(
+        'publicId name email phone mobile batch department status approvalStatus visibilityStatus institutionId profilePhoto photo photoUrl'
+      )
+      .populate('institutionId', 'name shortName slug')
+      .limit(10)
+      .lean();
+
+    const matches = candidates
+      .map((doc) => {
+        const docEmail = (doc.email || '').trim().toLowerCase();
+        const docPhoneDigits = String(doc.phone || doc.mobile || '').replace(/\D/g, '');
+        const docLast10 = docPhoneDigits.length >= 10 ? docPhoneDigits.slice(-10) : '';
+        const matchedOn = [];
+        if (emailKey && docEmail === emailKey) matchedOn.push('email');
+        if (last10Phone && docLast10 === last10Phone) matchedOn.push('phone');
+        const effectiveStatus = (doc.approvalStatus || doc.status || 'PENDING').toUpperCase();
+        const effectiveVisibility = (doc.visibilityStatus || 'PUBLISHED').toUpperCase();
+        return {
+          _id: doc._id,
+          publicId: doc.publicId || '',
+          name: doc.name,
+          email: doc.email,
+          phone: doc.phone || doc.mobile || '',
+          batch: doc.batch,
+          department: doc.department,
+          approvalStatus: effectiveStatus,
+          visibilityStatus: effectiveVisibility,
+          institutionId: doc.institutionId || null,
+          profilePhoto: doc.profilePhoto || doc.photoUrl || doc.photo || '',
+          matchedOn
+        };
+      })
+      .sort((a, b) => {
+        const aPub = a.approvalStatus === 'APPROVED' && a.visibilityStatus === 'PUBLISHED' ? 1 : 0;
+        const bPub = b.approvalStatus === 'APPROVED' && b.visibilityStatus === 'PUBLISHED' ? 1 : 0;
+        return bPub - aPub;
+      });
+
+    return sendSuccess(res, { matches });
+  } catch (error) {
+    console.error('Error checking alumni duplicates:', error);
+    return sendError(res, 'Failed to check duplicates', HTTP_STATUS.INTERNAL_SERVER_ERROR);
   }
 };
 
@@ -895,7 +1002,8 @@ const updateFeatured = async (req, res) => {
     }
 
     const isFeatured = Boolean(req.body?.isFeatured);
-    if (isFeatured && (alumni.status !== ALUMNI_STATUS.APPROVED || alumni.visibilityStatus !== 'PUBLISHED')) {
+    const isHiddenOrArchived = ['HIDDEN', 'ARCHIVED'].includes(alumni.visibilityStatus);
+    if (isFeatured && (alumni.status !== ALUMNI_STATUS.APPROVED || isHiddenOrArchived)) {
       return sendError(
         res,
         'Only approved and published alumni can be featured on the homepage',
@@ -903,25 +1011,38 @@ const updateFeatured = async (req, res) => {
       );
     }
 
-    alumni.isFeatured = isFeatured;
+    const updateFields = { isFeatured };
+    if (isFeatured) {
+      if (alumni.approvalStatus !== 'APPROVED') {
+        updateFields.approvalStatus = 'APPROVED';
+      }
+      if (!alumni.visibilityStatus) {
+        updateFields.visibilityStatus = 'PUBLISHED';
+      }
+    }
     if (req.body?.featuredOrder !== undefined) {
       const orderNum = Number.parseInt(String(req.body.featuredOrder), 10);
       if (Number.isFinite(orderNum) && orderNum >= 0) {
-        alumni.featuredOrder = orderNum;
+        updateFields.featuredOrder = orderNum;
       }
     }
-    await alumni.save();
+
+    const updated = await Alumni.findByIdAndUpdate(
+      alumni._id,
+      { $set: updateFields },
+      { new: true }
+    );
 
     await logAuditEvent({
       req,
       action: 'PROFILE_FEATURED_UPDATED',
       entityType: 'Alumni',
-      entityId: alumni._id,
-      institutionId: alumni.institutionId || null,
-      summary: `${req.admin.username} ${isFeatured ? 'featured' : 'unfeatured'} ${alumni.name}`
+      entityId: updated._id,
+      institutionId: updated.institutionId || null,
+      summary: `${req.admin.username} ${isFeatured ? 'featured' : 'unfeatured'} ${updated.name}`
     });
 
-    return sendSuccess(res, alumni, HTTP_STATUS.OK, 'Featured alumni status updated');
+    return sendSuccess(res, updated, HTTP_STATUS.OK, 'Featured alumni status updated');
   } catch (err) {
     console.error('Error updating featured alumni:', err);
     return sendError(res, 'Failed to update featured status', HTTP_STATUS.INTERNAL_SERVER_ERROR);
@@ -1308,6 +1429,7 @@ module.exports = {
   deleteAlumni,
   bulkAdminAction,
   getAlumniHistory,
+  getAlumniDuplicates,
   bulkUploadAlumni,
   buildAdminAlumniQuery
 };

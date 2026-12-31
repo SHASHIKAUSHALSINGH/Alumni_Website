@@ -21,7 +21,11 @@ const alumniSubmitSchema = Joi.object({
     'any.required': 'Email is required'
   }),
   countryCode: Joi.string().trim().pattern(/^\+?\d{1,4}$/).allow('', null).optional(),
-  phone: Joi.string().trim().allow('', null).max(30).optional(),
+  phone: Joi.string().trim().required().min(7).max(30).messages({
+    'string.empty': 'Mobile number is required',
+    'any.required': 'Mobile number is required',
+    'string.min': 'Please provide a valid mobile number'
+  }),
   institutionId: Joi.string().trim().pattern(/^[0-9a-fA-F]{24}$/).required().messages({
     'string.empty': 'Institution is required',
     'any.required': 'Institution is required',
@@ -38,10 +42,18 @@ const alumniSubmitSchema = Joi.object({
     'string.pattern.base': 'Batch must be a valid 4-digit graduation year'
   }),
   enrollmentNumber: Joi.string().trim().allow('', null).max(60).optional(),
+  currentStatus: Joi.string().trim().required().min(2).max(120).messages({
+    'string.empty': 'Current status is required',
+    'any.required': 'Current status is required'
+  }),
   currentRole: Joi.string().trim().allow('', null).max(100).optional(),
   currentCompany: Joi.string().trim().allow('', null).max(200).optional(),
   employmentSector: Joi.string().trim().valid(...EMPLOYMENT_SECTORS, '', null).optional(),
   location: Joi.string().trim().allow('', null).max(150).optional(),
+  hometown: Joi.string().trim().required().min(2).max(200).messages({
+    'string.empty': 'Home town is required',
+    'any.required': 'Home town is required'
+  }),
   linkedin: Joi.string().trim().uri({ scheme: ['http', 'https'] }).allow('', null).max(300).optional().messages({
     'string.uri': 'LinkedIn profile URL must start with http:// or https://'
   }),

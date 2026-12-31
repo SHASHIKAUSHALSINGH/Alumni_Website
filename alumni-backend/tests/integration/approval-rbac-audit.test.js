@@ -222,4 +222,73 @@ describe('Phase 6 Approval State Machine, Phase 16 RBAC & Phase 19 Audit Trail',
     expect(Array.isArray(logsRes.body.data)).toBe(true);
     expect(logsRes.body.data.length).toBeGreaterThanOrEqual(2);
   });
+
+  test('Edit-and-Approve enhancements: clearPhoto, published duplicate detection, and legacy pending transition', async () => {
+    // Existing published alumnus
+    const published = await Alumni.create({
+      name: 'Abhishek Kumar',
+      email: 'abhishek.published@example.com',
+      phone: '+919876543219',
+      institutionId: sbp._id,
+      departmentId: sbpCivil._id,
+      department: sbpCivil.name,
+      batch: '2020',
+      status: 'approved',
+      approvalStatus: 'APPROVED',
+      visibilityStatus: 'PUBLISHED'
+    });
+
+    // Legacy pending document (missing approvalStatus field, matching phone, with bad photo)
+    const legacyPending = await Alumni.create({
+      name: 'Abhishek Dup',
+      email: 'abhishek.dup@example.com',
+      phone: '9876543219',
+      institutionId: sbp._id,
+      departmentId: sbpCivil._id,
+      department: sbpCivil.name,
+      batch: '2020',
+      profilePhoto: 'https://example.com/bad-photo.jpg',
+      photo: 'https://example.com/bad-photo.jpg',
+      photoUrl: 'https://example.com/bad-photo.jpg',
+      status: 'pending'
+    });
+    // Explicitly unset approvalStatus to simulate pre-migration legacy MongoDB document
+    await Alumni.collection.updateOne(
+      { _id: legacyPending._id },
+      { $unset: { approvalStatus: '' } }
+    );
+
+    // 1. Duplicate check detects the already-published alumnus by last-10-digit phone
+    const dupRes = await request(app)
+      .get(`/api/admin/alumni/${legacyPending._id}/duplicates`)
+      .set('Authorization', `Bearer ${superToken}`);
+    expect(dupRes.status).toBe(200);
+    expect(dupRes.body.data.matches.length).toBe(1);
+    expect(String(dupRes.body.data.matches[0]._id)).toBe(String(published._id));
+    expect(dupRes.body.data.matches[0].approvalStatus).toBe('APPROVED');
+    expect(dupRes.body.data.matches[0].matchedOn).toContain('phone');
+
+    // 2. clearPhoto removes inappropriate photo fields
+    const clearRes = await request(app)
+      .put(`/api/admin/alumni/${legacyPending._id}`)
+      .set('Authorization', `Bearer ${superToken}`)
+      .send({ clearPhoto: true, name: 'Abhishek Cleaned' });
+    expect(clearRes.status).toBe(200);
+    expect(clearRes.body.data.name).toBe('Abhishek Cleaned');
+    expect(clearRes.body.data.profilePhoto).toBe('');
+    expect(clearRes.body.data.photo).toBe('');
+    expect(clearRes.body.data.photoUrl).toBe('');
+
+    // 3. Legacy document without approvalStatus transitions cleanly with expectedStatus: PENDING
+    const rejectRes = await request(app)
+      .put(`/api/admin/alumni/${legacyPending._id}/review`)
+      .set('Authorization', `Bearer ${superToken}`)
+      .send({
+        toStatus: 'REJECTED',
+        expectedStatus: 'PENDING',
+        reason: 'Duplicate registration record'
+      });
+    expect(rejectRes.status).toBe(200);
+    expect(rejectRes.body.data.approvalStatus).toBe('REJECTED');
+  });
 });
