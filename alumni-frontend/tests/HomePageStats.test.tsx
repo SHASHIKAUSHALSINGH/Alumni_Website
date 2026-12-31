@@ -52,9 +52,10 @@ describe('HomePage Dynamic Statistics, Featured State & Neutral Branding', () =>
 
     render(<HomePage />);
 
-    // Neutral institutional badge (never "Official Global Alumni Network")
+    // Neutral institutional copy (never "Official Global Alumni Network")
     expect(
-      screen.getAllByText('Azamgarh Government Polytechnics Alumni Portal').length
+      screen.getAllByText(/Savitri Bai Phule Government Polytechnic, Azamgarh/i)
+        .length
     ).toBeGreaterThan(0);
     expect(
       screen.queryByText(/Official Global Alumni Network/i)

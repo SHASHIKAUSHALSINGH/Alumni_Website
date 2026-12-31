@@ -284,8 +284,8 @@ describe('Institution-aware routing and verified campus data', () => {
       '/institution/gp-bhilihili/departments/electronics',
     ]);
 
-    const registerLink = screen.getByRole('link', { name: /Register Now/i });
-    expect(registerLink).toHaveAttribute('href', '/register?institution=gp-bhilihili');
+    const directoryLink = screen.getByRole('link', { name: /Campus Alumni Directory/i });
+    expect(directoryLink).toHaveAttribute('href', '/search?institution=gp-bhilihili');
 
     expect(screen.queryByText(/4911/)).not.toBeInTheDocument();
     expect(screen.queryByText(/16\+ Years/i)).not.toBeInTheDocument();

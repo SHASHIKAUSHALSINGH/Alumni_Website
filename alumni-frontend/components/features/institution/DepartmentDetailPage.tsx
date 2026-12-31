@@ -157,7 +157,7 @@ export default function DepartmentDetailPage({
   const unassignedDeptCount = metrics?.unassignedDepartmentAlumniCount ?? 0;
 
   return (
-    <div className="min-h-screen bg-slate-50/60 text-slate-800 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#EBE7E2] text-slate-800 flex flex-col font-sans">
       {/* BREADCRUMBS */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium">
@@ -263,7 +263,7 @@ export default function DepartmentDetailPage({
         {!isLoading && !error && department && (
           <>
             {/* HEADER BANNER */}
-            <section className="w-full bg-white border-b border-slate-200/80 py-10 lg:py-12">
+            <section className="w-full bg-[#F4F1EC] border-b border-stone-300/70 py-10 lg:py-12">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                   <div className="lg:col-span-8 flex flex-col gap-4">
@@ -412,7 +412,7 @@ export default function DepartmentDetailPage({
             </section>
 
             {/* HEAD OF DEPARTMENT (HOD) — strictly campus-scoped & verified */}
-            <section className="w-full py-10 bg-slate-50/60">
+            <section className="w-full py-10 bg-[#EBE7E2]">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
                 <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-xs">
                   <div className="flex items-center gap-2 text-blue-600 mb-2">

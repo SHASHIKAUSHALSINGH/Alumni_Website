@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import AlumniCtaBanner from "@/components/common/AlumniCtaBanner";
 import { institutionApi } from "@/lib/api";
 import type { Department, Institution } from "@/types";
 import {
@@ -219,7 +218,7 @@ export default function InstitutionPage({
     institution?.metrics?.unassignedLegacyAlumniCount ?? 0;
 
   return (
-    <div className="min-h-screen bg-slate-50/60 text-slate-800 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#EBE7E2] text-slate-800 flex flex-col font-sans">
       {/* STICKY SECONDARY SWITCHER & NAV */}
       <div className="sticky top-20 z-40 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 shadow-sm transition-all">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
@@ -1152,9 +1151,6 @@ export default function InstitutionPage({
                       )}
                     </section>
                   )}
-
-                {/* SECTION 10: ALUMNI CTA BANNER */}
-                <AlumniCtaBanner institutionSlug={institution.slug} />
               </motion.div>
             </AnimatePresence>
           )}

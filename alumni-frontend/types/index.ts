@@ -275,7 +275,10 @@ export interface AdminUser {
   email: string;
   role: string;
   normalizedRole?: AdminRole;
-  assignedInstitutionIds?: string[];
+  realRole?: AdminRole;
+  isPreview?: boolean;
+  isPrimaryAdmin?: boolean;
+  assignedInstitutionIds?: Array<string | { _id: string; name?: string; shortName?: string; slug?: string }>;
   isActive?: boolean;
   lastLogin?: string;
 }

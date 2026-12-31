@@ -342,6 +342,7 @@ const listAdminUsers = async (req, res) => {
     const users = await Admin.find({})
       .populate('assignedInstitutionIds', 'name shortName slug')
       .sort({ createdAt: -1 });
+    const primaryAdminUsername = process.env.ADMIN_USERNAME || 'admin';
     return sendSuccess(
       res,
       users.map((u) => ({
@@ -352,6 +353,7 @@ const listAdminUsers = async (req, res) => {
         normalizedRole: normalizeAdminRole(u.role, u.assignedInstitutionIds),
         assignedInstitutionIds: u.assignedInstitutionIds || [],
         isActive: u.isActive !== false,
+        isPrimaryAdmin: u.username === primaryAdminUsername,
         lastLogin: u.lastLogin,
         createdAt: u.createdAt
       }))
@@ -374,6 +376,17 @@ const createAdminUser = async (req, res) => {
         ERROR_MESSAGES.VALIDATION_FAILED,
         HTTP_STATUS.BAD_REQUEST,
         error.details.map((d) => ({ field: d.path.join('.'), message: d.message }))
+      );
+    }
+
+    if (
+      value.role === ADMIN_ROLES.INSTITUTION_ADMIN &&
+      (!Array.isArray(value.assignedInstitutionIds) || value.assignedInstitutionIds.length === 0)
+    ) {
+      return sendError(
+        res,
+        'Institution Admin must be assigned to at least one institution',
+        HTTP_STATUS.BAD_REQUEST
       );
     }
 
@@ -449,11 +462,68 @@ const updateAdminUser = async (req, res) => {
       );
     }
 
-    if (value.role !== undefined) target.role = value.role;
-    if (value.assignedInstitutionIds !== undefined) {
-      target.assignedInstitutionIds =
-        target.role === 'SUPER_ADMIN' ? [] : value.assignedInstitutionIds;
+    const currentNormalizedRole = normalizeAdminRole(target.role, target.assignedInstitutionIds);
+    const nextRole = value.role !== undefined ? value.role : currentNormalizedRole;
+    const nextActive = value.isActive !== undefined ? value.isActive : target.isActive !== false;
+    const nextAssignedIds =
+      nextRole === ADMIN_ROLES.SUPER_ADMIN
+        ? []
+        : value.assignedInstitutionIds !== undefined
+          ? value.assignedInstitutionIds
+          : (target.assignedInstitutionIds || []).map((instId) => String(instId));
+
+    // Prevent any admin from changing their own role or deactivating themselves
+    const isSelf = String(target._id) === String(req.admin.id);
+    if (isSelf && (nextRole !== currentNormalizedRole || nextActive === false)) {
+      return sendError(
+        res,
+        'You cannot change your own role or deactivate your own account',
+        HTTP_STATUS.BAD_REQUEST
+      );
     }
+
+    // Protect the primary seeded Super Admin account from role downgrade or deactivation
+    const primaryAdminUsername = process.env.ADMIN_USERNAME || 'admin';
+    if (
+      target.username === primaryAdminUsername &&
+      (nextRole !== ADMIN_ROLES.SUPER_ADMIN || nextActive === false)
+    ) {
+      return sendError(
+        res,
+        'The primary Super Admin account cannot be demoted or deactivated',
+        HTTP_STATUS.BAD_REQUEST
+      );
+    }
+
+    // Prevent locking out the portal by demoting or deactivating the last active SUPER_ADMIN
+    if (
+      currentNormalizedRole === ADMIN_ROLES.SUPER_ADMIN &&
+      target.isActive !== false &&
+      (nextRole !== ADMIN_ROLES.SUPER_ADMIN || nextActive === false)
+    ) {
+      const otherAdmins = await Admin.find({ _id: { $ne: target._id }, isActive: { $ne: false } }).lean();
+      const otherSuperCount = otherAdmins.filter(
+        (u) => normalizeAdminRole(u.role, u.assignedInstitutionIds) === ADMIN_ROLES.SUPER_ADMIN
+      ).length;
+      if (otherSuperCount === 0) {
+        return sendError(
+          res,
+          'Cannot demote or deactivate the last active Super Admin',
+          HTTP_STATUS.BAD_REQUEST
+        );
+      }
+    }
+
+    if (nextRole === ADMIN_ROLES.INSTITUTION_ADMIN && nextAssignedIds.length === 0) {
+      return sendError(
+        res,
+        'Institution Admin must be assigned to at least one institution',
+        HTTP_STATUS.BAD_REQUEST
+      );
+    }
+
+    if (value.role !== undefined) target.role = value.role;
+    target.assignedInstitutionIds = nextAssignedIds;
     if (value.isActive !== undefined) target.isActive = value.isActive;
     if (value.password) target.password = value.password;
 

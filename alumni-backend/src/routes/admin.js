@@ -46,6 +46,7 @@ router.put('/alumni/:id/review', authMiddleware, requireRoles(...ALUMNI_MANAGERS
 router.put('/alumni/:id/visibility', authMiddleware, requireRoles(...ALUMNI_MANAGERS), adminController.updateVisibility);
 router.put('/alumni/:id/feature', authMiddleware, requireRoles(...ALUMNI_MANAGERS), adminController.updateFeatured);
 router.get('/alumni/:id/history', authMiddleware, requireRoles(...ALUMNI_MANAGERS), adminController.getAlumniHistory);
+router.get('/alumni/:id/duplicates', authMiddleware, requireRoles(...ALUMNI_MANAGERS), adminController.getAlumniDuplicates);
 router.put('/alumni/:id', authMiddleware, requireRoles(...ALUMNI_MANAGERS), adminController.updateAlumni);
 router.put('/approve/:id', authMiddleware, requireRoles(...ALUMNI_MANAGERS), adminController.approveAlumni);
 router.put('/reject/:id', authMiddleware, requireRoles(...ALUMNI_MANAGERS), adminController.rejectAlumni);
