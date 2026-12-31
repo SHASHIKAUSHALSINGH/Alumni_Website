@@ -3,6 +3,7 @@ import type {
   AnnouncementItem,
   ContactEnquiryPayload,
   Department,
+  DepartmentMetrics,
   GalleryItem,
   Institution,
   JobOpportunity,
@@ -149,7 +150,12 @@ export const institutionApi = {
     signal?: AbortSignal
   ): Promise<{
     success: boolean;
-    data: { institution: Institution; department: Department };
+    data: {
+      institution: Institution;
+      department: Department;
+      siblingDepartments?: Department[];
+      metrics?: DepartmentMetrics;
+    };
   }> => {
     const response = await fetch(
       `${API_BASE}/institutions/${encodeURIComponent(institutionSlug)}/departments/${encodeURIComponent(departmentSlug)}`,

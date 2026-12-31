@@ -1,9 +1,21 @@
 const mongoose = require('mongoose');
 
+const verificationMetaSchema = new mongoose.Schema({
+  sourceUrls: { type: [String], default: [] },
+  verifiedAt: { type: String, trim: true, default: '' },
+  verificationStatus: {
+    type: String,
+    enum: ['VERIFIED', 'PARTIAL', 'UNCONFIRMED'],
+    default: 'VERIFIED'
+  },
+  notes: { type: [String], default: [] }
+}, { _id: false });
+
 const principalSchema = new mongoose.Schema({
   name: { type: String, trim: true, default: '' },
   title: { type: String, trim: true, default: '' },
   qualification: { type: String, trim: true, default: '' },
+  specialization: { type: String, trim: true, default: '' },
   email: { type: String, trim: true, default: '' },
   phone: { type: String, trim: true, default: '' },
   joining: { type: String, trim: true, default: '' },
@@ -35,6 +47,7 @@ const facultyMemberSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
   designation: { type: String, trim: true, default: '' },
   departmentSlug: { type: String, trim: true, default: '' },
+  isHod: { type: Boolean, default: false },
   qualification: { type: String, trim: true, default: '' },
   experience: { type: String, trim: true, default: '' },
   subjects: { type: String, trim: true, default: '' },
@@ -69,6 +82,39 @@ const institutionSchema = new mongoose.Schema({
     type: String,
     trim: true,
     default: ''
+  },
+  institutionType: {
+    type: String,
+    trim: true,
+    default: 'Government institute'
+  },
+  heroTagline: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  locationLabel: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  addressNote: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  reportedFacultyStaffCount: {
+    type: Number,
+    default: null
+  },
+  coreDepartmentCount: {
+    type: Number,
+    default: null
+  },
+  publishedSeatIntake: {
+    total: { type: Number, default: null },
+    regular: { type: Number, default: null },
+    lateral: { type: Number, default: null }
   },
   logo: {
     type: String,
@@ -161,6 +207,10 @@ const institutionSchema = new mongoose.Schema({
   faculty: {
     type: [facultyMemberSchema],
     default: []
+  },
+  verification: {
+    type: verificationMetaSchema,
+    default: () => ({})
   },
   isActive: {
     type: Boolean,

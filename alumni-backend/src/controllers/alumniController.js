@@ -16,6 +16,12 @@ const {
 } = require('../services/visibility');
 const { notifyEvent } = require('../services/notificationService');
 const { escapeRegex, normalizeText, isIgnorableToken } = require('../utils/query');
+const {
+  extractEmployerRaw,
+  extractCityRaw,
+  normalizeEmployer,
+  normalizeCity
+} = require('../utils/normalization');
 const { isDatabaseUnavailableError } = require('../utils/dbError');
 const { sendSuccess, sendError } = require('../utils/responseHelper');
 const { HTTP_STATUS, ERROR_MESSAGES, ALUMNI_STATUS } = require('../constants');
@@ -147,10 +153,11 @@ const getPublicStats = async (req, res) => {
       activeInstitutions,
       allDepartments,
       batchStats,
-      departmentStats
+      departmentStats,
+      mentorsCount
     ] = await Promise.all([
       Alumni.find(baseFilter)
-        .select('department branch company companyName location currentLocation privacySettings')
+        .select('department branch company companyName currentCompany location currentLocation currentCity privacySettings')
         .lean(),
       Institution.countDocuments({ isActive: true }),
       Department.find({}).select('name shortName slug departmentCode historicalAliases').lean(),
@@ -163,7 +170,8 @@ const getPublicStats = async (req, res) => {
         { $match: baseFilter },
         { $group: { _id: '$department', count: { $sum: 1 } } },
         { $sort: { count: -1 } }
-      ])
+      ]),
+      Alumni.countDocuments({ ...baseFilter, availableForMentorship: true })
     ]);
 
     // Build alias -> canonical slug lookup so department variations aren't double-counted
@@ -197,24 +205,19 @@ const getPublicStats = async (req, res) => {
         uniqueDepartments.add(canonicalDept);
       }
 
-      // City normalization (leading city token before comma/bullet, case-insensitive, privacy-aware)
+      // City normalization (shared helper, privacy-aware)
       if (privacy.showLocation !== false) {
-        const rawLoc = normalizeText(rec.location || rec.currentLocation || '');
-        if (!isIgnorableToken(rawLoc)) {
-          const primaryCity = normalizeText(rawLoc.split(/[,•|]/)[0]).toLowerCase();
-          if (!isIgnorableToken(primaryCity)) {
-            uniqueCities.add(primaryCity);
-          }
+        const normCity = normalizeCity(extractCityRaw(rec));
+        if (normCity) {
+          uniqueCities.add(normCity.key);
         }
       }
 
-      // Employer normalization (case-insensitive, trimmed, privacy-aware)
+      // Employer normalization (shared helper, privacy-aware)
       if (privacy.showCurrentCompany !== false) {
-        const rawComp = normalizeText(rec.company || rec.companyName || '')
-          .replace(/[.,;]+$/, '')
-          .trim();
-        if (!isIgnorableToken(rawComp)) {
-          uniqueEmployers.add(rawComp.toLowerCase());
+        const normEmp = normalizeEmployer(extractEmployerRaw(rec));
+        if (normEmp) {
+          uniqueEmployers.add(normEmp.key);
         }
       }
     }
@@ -231,7 +234,7 @@ const getPublicStats = async (req, res) => {
         departments: uniqueDepartments.size,
         cities: uniqueCities.size,
         employers: uniqueEmployers.size,
-        mentors: null
+        mentors: mentorsCount
       }
     });
   } catch (error) {

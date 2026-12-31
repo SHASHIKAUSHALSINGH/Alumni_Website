@@ -100,6 +100,58 @@ describe('Public & Admin Statistics Consistency (1.12, Open Question 4, Phase 20
     expect(summary.departments).toBe(3); // Civil, Mechanical, Electrical
     expect(summary.cities).toBe(1); // Only 'gurugram' (placeholders & private location excluded)
     expect(summary.employers).toBe(1); // Only 'dehaat' (placeholders & private company excluded)
+    expect(summary.employers).toBe(dirRes.body.filters.companies.length);
+  });
+
+  test('unifies employer count semantics between homepage stats and directory filters across trailing punctuation and currentCompany', async () => {
+    await Alumni.create([
+      {
+        name: 'Punct 1',
+        email: 'p1@example.com',
+        batch: '2022',
+        department: 'Civil Engineering',
+        company: 'JSW Steel Ltd.',
+        status: 'approved'
+      },
+      {
+        name: 'Punct 2',
+        email: 'p2@example.com',
+        batch: '2021',
+        department: 'Civil Engineering',
+        currentCompany: 'JSW Steel Ltd',
+        status: 'approved'
+      },
+      {
+        name: 'Punct 3',
+        email: 'p3@example.com',
+        batch: '2020',
+        department: 'Electrical Engineering',
+        currentCompany: 'Welspun Enterprises Ltd.',
+        status: 'approved'
+      },
+      {
+        name: 'Rejected Leakage Check',
+        email: 'rej@example.com',
+        batch: '2022',
+        department: 'Civil Engineering',
+        company: 'Secret Rejected Org',
+        status: 'approved',
+        approvalStatus: 'REJECTED'
+      }
+    ]);
+
+    const [statsRes, dirRes, filterRes] = await Promise.all([
+      request(app).get('/api/alumni/stats'),
+      request(app).get('/api/alumni'),
+      request(app).get('/api/alumni?company=JSW%20Steel%20Ltd')
+    ]);
+
+    expect(statsRes.body.data.summary.employers).toBe(2);
+    expect(dirRes.body.filters.companies).toHaveLength(2);
+    expect(statsRes.body.data.summary.publishedAlumni).toBe(3);
+    expect(dirRes.body.pagination.total).toBe(3);
+    // Filtering by normalized company matches both punctuation variants
+    expect(filterRes.body.pagination.total).toBe(2);
   });
 
   test('batchStats accounts for all >10 historical batches without truncating older records', async () => {

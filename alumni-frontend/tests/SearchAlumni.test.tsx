@@ -59,6 +59,10 @@ const MOCK_FILTERS = {
     { name: "PG Diploma in Drone Technology", slug: "drone-technology" },
   ],
   graduationYears: ["2027", "2026", "2025", "2022", "2006"],
+  cities: ["Azamgarh", "Gurugram", "Lucknow"],
+  companies: Array.from({ length: 70 }, (_, i) =>
+    i === 68 ? "Zeta Infra Ltd" : `Company ${i + 1}`
+  ),
 };
 
 describe("useDirectoryParams helpers (1.4)", () => {
@@ -269,7 +273,8 @@ describe("SearchAlumni component (1.4, 1.5, 1.7, 1.8)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows "No alumni found" only after a successful 200 response with zero alumni', async () => {
+  it('shows contextual empty state with Join Network registration CTA only after a successful 200 response with zero alumni', async () => {
+    mockSearchString = "institution=gp-bhilihili";
     vi.mocked(alumniApi.getAlumni).mockResolvedValueOnce({
       success: true,
       data: [],
@@ -281,9 +286,12 @@ describe("SearchAlumni component (1.4, 1.5, 1.7, 1.8)", () => {
 
     expect(await screen.findByText("No alumni found")).toBeInTheDocument();
     expect(
+      screen.getByRole("link", { name: /Join Network/i })
+    ).toHaveAttribute("href", "/register?institution=gp-bhilihili");
+    expect(
       screen.queryByText(
-        "Alumni directory is temporarily unavailable. Please try again.",
-      ),
+        "Alumni directory is temporarily unavailable. Please try again."
+      )
     ).not.toBeInTheDocument();
   });
 
@@ -345,21 +353,34 @@ describe("SearchAlumni component (1.4, 1.5, 1.7, 1.8)", () => {
     });
   });
 
-  it('toggles 3D dot field motion cleanly without rendering Mentorship/Referrals toggles', async () => {
+  it("removes 3D dots toggle/instructions and duplicate counters, and supports searchable company combobox beyond 60 options", async () => {
     const user = userEvent.setup();
     render(<SearchAlumni />);
 
     expect(await screen.findByText("Shashi Kaushal Singh")).toBeInTheDocument();
 
-    const motionBtn = screen.getByRole("button", { name: /3D Dots: On/i });
-    await user.click(motionBtn);
-    expect(
-      screen.getByRole("button", { name: /3D Dots: Off/i }),
-    ).toBeInTheDocument();
+    // 3D dots toggle & instructions removed from main UI
+    expect(screen.queryByRole("button", { name: /3D Dots/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/3D dot field/i)).not.toBeInTheDocument();
 
-    expect(screen.queryByRole('button', { name: /^Mentorship$/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Referrals$/i })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Available for Mentorship/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Available for Referrals/i)).not.toBeInTheDocument();
+    // Single matching-results count (no duplicate Total Alumni KPI box)
+    expect(screen.queryByText(/Total Alumni/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Showing/i)).toBeInTheDocument();
+
+    // Card displays company cleanly
+    expect(screen.getByText("DeHaat")).toBeInTheDocument();
+
+    // Searchable company combobox reaches option #69 ("Zeta Infra Ltd") without 60-item cap
+    const companyTrigger = screen.getByRole("combobox", {
+      name: /Filter by company/i,
+    });
+    await user.click(companyTrigger);
+    await user.type(screen.getByPlaceholderText("Search company..."), "Zeta");
+    await user.click(screen.getByRole("option", { name: "Zeta Infra Ltd" }));
+
+    expect(mockReplace).toHaveBeenLastCalledWith(
+      "/search?company=Zeta+Infra+Ltd",
+      { scroll: false }
+    );
   });
 });

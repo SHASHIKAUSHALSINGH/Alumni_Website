@@ -264,7 +264,7 @@ export default function AdminSettingsPage() {
                     type="text"
                     value={hero.badge || ''}
                     onChange={(e) => setHero((prev) => ({ ...prev, badge: e.target.value }))}
-                    placeholder="Official Global Alumni Network"
+                    placeholder="Azamgarh Government Polytechnics Alumni Portal"
                     style={{
                       width: '100%', padding: '0.6rem 0.85rem', borderRadius: '10px',
                       background: 'rgba(15, 23, 42, 0.65)', border: '1px solid rgba(255,255,255,0.1)',

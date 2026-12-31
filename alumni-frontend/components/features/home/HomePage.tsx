@@ -20,7 +20,7 @@ import {
 import { ImageWithFallback } from "@/components/common/ImageWithFallback";
 import AlumniCard, { type AlumniCardData } from "@/components/common/AlumniCard";
 import AlumniCtaBanner from "@/components/common/AlumniCtaBanner";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { alumniApi, homeApi } from "@/lib/api";
 import { t } from "@/lib/i18n";
 import type {
@@ -69,62 +69,6 @@ function mapAlumniToCard(item: Alumni): AlumniCardData {
     profileUrl: `/alumni/${item.publicId || item._id}`,
   };
 }
-
-const featuredAlumni = [
-  {
-    id: "6ab9703a4450a4fc5c688cb6",
-    name: "Shubham Chaurasiya",
-    batch: "2020",
-    department: "Civil Engineering",
-    capColor: "text-blue-600",
-    deptBadgeClass: "bg-blue-50 text-blue-600 border-blue-100",
-    role: "Management Trainee (Civil)",
-    company: "Central Coalfields Limited",
-    location: "Ranchi, Jharkhand",
-    image: "/images/alumni/shubham-chaurasiya.jpg",
-    fallbackImage: "https://res.cloudinary.com/dy9s8yvhx/image/upload/v1790537786/alumni_profiles/alumni_9455156966.jpg",
-    objectPosition: "object-[center_28%]",
-    linkedin: "",
-    profileUrl: "/alumni/6ab9703a4450a4fc5c688cb6"
-  },
-  {
-    id: "6ab92c44f99ac39aea1ef968",
-    name: "Shashi Kaushal Singh",
-    batch: "2022",
-    department: "Civil Engineering",
-    capColor: "text-indigo-600",
-    deptBadgeClass: "bg-emerald-50 text-emerald-700 border-emerald-100",
-    role: "Software Developer Engineer",
-    company: "DeHaat",
-    location: "Gurugram, India",
-    image: "/images/alumni/shashi-kaushal-singh.jpg",
-    fallbackImage: "https://res.cloudinary.com/dy9s8yvhx/image/upload/v1790537786/alumni_profiles/alumni_9118754203.jpg",
-    objectPosition: "object-[center_12%]",
-    linkedin: "",
-    profileUrl: "/alumni/6ab92c44f99ac39aea1ef968"
-  },
-  {
-    id: "6ab9703e4450a4fc5c688cbf",
-    name: "Vikas Kumar Mishra",
-    batch: "2006",
-    department: "Mechanical Engineering",
-    capColor: "text-purple-600",
-    deptBadgeClass: "bg-purple-50 text-purple-600 border-purple-100",
-    role: "Business / Entrepreneur",
-    company: "Business Owner • Gurgaon",
-    location: "Gurgaon",
-    image: "/images/alumni/vikas-kumar-mishra.jpg",
-    fallbackImage: "https://res.cloudinary.com/dy9s8yvhx/image/upload/v1790537789/alumni_profiles/alumni_9999205663.jpg",
-    objectPosition: "object-[center_12%]",
-    linkedin: "",
-    profileUrl: "/alumni/6ab9703e4450a4fc5c688cbf"
-  },
-];
-
-const upcomingEvents = [
-  { id: 1, title: "Annual Alumni Meet 2025", date: "Dec 15, 2025", location: "Main Campus" },
-  { id: 2, title: "Career Networking Session", date: "Nov 25, 2025", location: "Virtual" },
-];
 
 function buildStatsCards(summary: PublicStatsSummary | null) {
   if (!summary) return [];
@@ -253,13 +197,17 @@ function AnimatedCounter({ value }: { value: number }) {
 export default function HomePage() {
   const [statsSummary, setStatsSummary] = useState<PublicStatsSummary | null>(null);
   const [isStatsLoading, setIsStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState<string | null>(null);
   const [homeData, setHomeData] = useState<HomePayload | null>(null);
+  const [isHomeLoading, setIsHomeLoading] = useState(true);
+  const [homeError, setHomeError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    alumniApi
-      .getStats(controller.signal)
+  const fetchStats = useCallback((signal?: AbortSignal) => {
+    return alumniApi
+      .getStats(signal)
       .then((res) => {
+        if (signal?.aborted) return;
+        setStatsError(null);
         if (res?.data?.summary) {
           setStatsSummary(res.data.summary);
         } else if (typeof res?.data?.totalAlumni === "number") {
@@ -273,38 +221,82 @@ export default function HomePage() {
             employers: 0,
             mentors: null,
           });
+        } else {
+          setStatsSummary(null);
         }
       })
-      .catch(() => {
-        // Leave statsSummary null so unsupported numbers are never displayed
+      .catch((err) => {
+        if ((err as Error)?.name === "AbortError" || signal?.aborted) return;
+        setStatsSummary(null);
+        setStatsError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load alumni network statistics."
+        );
       })
       .finally(() => {
-        if (!controller.signal.aborted) {
+        if (!signal?.aborted) {
           setIsStatsLoading(false);
         }
       });
+  }, []);
 
-    homeApi
-      .getHomeData(controller.signal)
+  const fetchHome = useCallback((signal?: AbortSignal) => {
+    return homeApi
+      .getHomeData(signal)
       .then((res) => {
-        if (res?.data && !controller.signal.aborted) {
+        if (signal?.aborted) return;
+        setHomeError(null);
+        if (res?.success === false) {
+          setHomeData(null);
+          return;
+        }
+        if (res?.data) {
           setHomeData(res.data as HomePayload);
         }
       })
-      .catch(() => {
-        // Home CMS data is optional; fall back cleanly if offline or in unit tests
+      .catch((err) => {
+        if ((err as Error)?.name === "AbortError" || signal?.aborted) return;
+        setHomeData(null);
+        setHomeError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load featured alumni content."
+        );
+      })
+      .finally(() => {
+        if (!signal?.aborted) {
+          setIsHomeLoading(false);
+        }
       });
-
-    return () => controller.abort();
   }, []);
+
+  const retryStats = () => {
+    setIsStatsLoading(true);
+    setStatsError(null);
+    void fetchStats();
+  };
+
+  const retryHome = () => {
+    setIsHomeLoading(true);
+    setHomeError(null);
+    void fetchHome();
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchStats(controller.signal);
+    void fetchHome(controller.signal);
+    return () => controller.abort();
+  }, [fetchStats, fetchHome]);
 
   const dynamicStats = buildStatsCards(statsSummary);
   const visibility = homeData?.settings?.sectionVisibility;
   const hero = homeData?.settings?.hero;
   const backendInstitutions = homeData?.institutions || [];
-  const backendFeatured = (homeData?.featuredAlumni || []).map(mapAlumniToCard);
-  const displayedFeatured: AlumniCardData[] =
-    backendFeatured.length > 0 ? backendFeatured : featuredAlumni;
+  const displayedFeatured: AlumniCardData[] = (homeData?.featuredAlumni || []).map(
+    mapAlumniToCard
+  );
   const backendAnnouncements = homeData?.announcements || [];
   const backendStories = homeData?.successStories || [];
   const backendEvents = homeData?.upcomingEvents || [];
@@ -318,13 +310,13 @@ export default function HomePage() {
         <div className="relative rounded-3xl overflow-hidden min-h-[580px] lg:min-h-[620px] flex items-end shadow-2xl p-6 sm:p-10 lg:p-14">
           {/* Background Image */}
           <img
-            src="/images/hero-alumni.jpg"
-            alt="Inspiring leadership and alumni network"
+            src="/images/Gemini_Generated_Image_cd4c31d6a05bb881.png"
+            alt="Savitri Bai Phule Government Polytechnic, Azamgarh campus"
             className="absolute inset-0 w-full h-full object-cover object-center"
           />
-          {/* Vibrant modern gradient overlay in green/emerald tones inspired by Execora style */}
-          <div className="absolute inset-0 bg-gradient-to-tr from-[#0a3818]/95 via-[#1b7a2b]/75 to-transparent pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+          {/* Subtle dark readability scrim preserving natural campus colors */}
+          <div className="absolute inset-0 bg-gradient-to-tr from-slate-950/80 via-slate-900/35 to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent pointer-events-none" />
 
           {/* Content Container */}
           <motion.div
@@ -335,10 +327,10 @@ export default function HomePage() {
           >
             {/* Left Column: Headline, Subtitle, and Primary CTA */}
             <div className="max-w-2xl text-left">
-              {/* Official Global Network Badge */}
+              {/* Portal Identity Badge */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/20 backdrop-blur-md border border-white/20 text-xs font-semibold text-white mb-5 shadow-sm">
                 <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>{hero?.badge || "Official Global Alumni Network"}</span>
+                <span>{hero?.badge || "Azamgarh Government Polytechnics Alumni Portal"}</span>
               </div>
 
               {/* Headline */}
@@ -353,7 +345,7 @@ export default function HomePage() {
               {/* Subtitle */}
               <p className="text-base sm:text-lg text-emerald-50/90 max-w-xl mb-8 leading-relaxed font-normal">
                 {hero?.subheadline ||
-                  "We help graduates connect, mentor emerging talents, and scale institutional impact with confidence across global engineering, technology, and public sectors."}
+                  "Connecting graduates of Savitri Bai Phule Government Polytechnic, Azamgarh and Government Polytechnic Bhilihili, Azamgarh across engineering, industry, and public service."}
               </p>
 
               {/* Action Buttons */}
@@ -380,13 +372,28 @@ export default function HomePage() {
       {/* END: HeroSection */}
 
       {/* BEGIN: StatsSection (Data Summary) */}
-      {(isStatsLoading || dynamicStats.length > 0) && (
+      {(isStatsLoading || statsError || dynamicStats.length > 0) && (
         <section className="relative py-12 lg:py-16 bg-gradient-to-b from-white via-slate-50/60 to-white border-b border-gray-100 overflow-hidden" data-purpose="stats-counter">
           {/* Subtle ambient decorative glow elements */}
           <div className="absolute -top-24 left-1/4 w-96 h-96 bg-blue-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
           <div className="absolute -bottom-24 right-1/4 w-96 h-96 bg-purple-100/30 rounded-full blur-3xl pointer-events-none -z-10" />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            {statsError && !isStatsLoading ? (
+              <div
+                role="alert"
+                className="rounded-2xl bg-red-50 border border-red-200 px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <p className="text-sm text-red-700 font-medium">{statsError}</p>
+                <button
+                  type="button"
+                  onClick={retryStats}
+                  className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
               {isStatsLoading
                 ? [0, 1, 2].map((idx) => (
@@ -447,6 +454,7 @@ export default function HomePage() {
                     );
                   })}
             </div>
+            )}
           </div>
         </section>
       )}
@@ -455,22 +463,70 @@ export default function HomePage() {
       {/* BEGIN: FeaturedAlumniSection */}
       <section className="py-20 bg-gray-50/50" data-purpose="featured-alumni">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-16">
+          <div className="text-center max-w-2xl mx-auto mb-12">
             <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight sm:text-4xl mb-3">
               Featured Alumni
             </h2>
             <p className="text-gray-500 text-base">
-              Celebrating the achievements of our distinguished graduates
+              Published alumni profiles highlighted by the administration
             </p>
           </div>
 
-          {/* Alumni Cards Grid */}
+          {/* Alumni Cards Grid — strictly driven by approved featured records, no hardcoded fallbacks */}
           {visibility?.showFeaturedAlumni !== false && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-              {displayedFeatured.map((alumni, index) => (
-                <AlumniCard key={alumni.id || alumni._id} alumni={alumni} index={index} />
-              ))}
-            </div>
+            <>
+              {isHomeLoading && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-6">
+                  {[0, 1, 2].map((idx) => (
+                    <div
+                      key={idx}
+                      aria-busy="true"
+                      className="rounded-3xl bg-white border border-gray-200 p-8 animate-pulse h-64"
+                    />
+                  ))}
+                </div>
+              )}
+
+              {!isHomeLoading && homeError && (
+                <div
+                  role="alert"
+                  className="max-w-2xl mx-auto rounded-2xl bg-red-50 border border-red-200 px-6 py-5 text-center"
+                >
+                  <p className="text-sm text-red-700 font-medium mb-3">{homeError}</p>
+                  <button
+                    type="button"
+                    onClick={retryHome}
+                    className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
+              {!isHomeLoading && !homeError && displayedFeatured.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+                  {displayedFeatured.map((alumni, index) => (
+                    <AlumniCard key={alumni.id || alumni._id} alumni={alumni} index={index} />
+                  ))}
+                </div>
+              )}
+
+              {!isHomeLoading && !homeError && displayedFeatured.length === 0 && (
+                <div className="max-w-2xl mx-auto rounded-2xl bg-white border border-gray-200 p-8 text-center">
+                  <p className="text-sm text-gray-600 mb-4">
+                    No featured alumni profiles are currently highlighted. Explore all published
+                    profiles in the Alumni Directory.
+                  </p>
+                  <Link
+                    href="/search"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors no-underline"
+                  >
+                    <span>Browse Alumni Directory</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              )}
+            </>
           )}
 
           {/* View All Button - Commented out */}

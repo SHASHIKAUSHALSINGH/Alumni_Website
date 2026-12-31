@@ -8,23 +8,22 @@ import {
   BookOpen,
   Building2,
   Briefcase,
-  Check,
+  CheckCircle2,
   Github,
   Globe,
   GraduationCap,
-  HeartHandshake,
   Linkedin,
   Mail,
   MapPin,
   MessageSquare,
   Phone,
   Share2,
-  School,
-  User,
   X,
 } from 'lucide-react';
 import { ImageWithFallback } from '@/components/common/ImageWithFallback';
 import AlumniCard from '@/components/common/AlumniCard';
+import AntigravityHeroField from '@/components/features/alumni/AntigravityHeroField';
+import ShareProfileModal from '@/components/features/alumni/ShareProfileModal';
 import { alumniApi } from '@/lib/api';
 import type { Alumni, Department, Institution } from '@/types';
 
@@ -45,8 +44,15 @@ function safeHttpsOrHttp(url?: string): string {
   return /^https?:\/\/\S+$/i.test(trimmed) ? trimmed : '';
 }
 
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'A';
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
+}
+
 export default function AlumniProfile({ profile }: { profile: AlumniProfileData }) {
-  const [copied, setCopied] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [showContactModal, setShowContactModal] = useState(false);
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
@@ -62,6 +68,7 @@ export default function AlumniProfile({ profile }: { profile: AlumniProfileData 
   const location = profile.currentCity || profile.location || profile.currentLocation || '';
   const biography = profile.biography || profile.bio || '';
   const sector = profile.employmentSector || profile.employmentType || '';
+  const sectorLabel = sector ? sector.replace(/_/g, ' ').toUpperCase() : '';
   const institutionObj = isPopulatedInstitution(profile.institutionId)
     ? profile.institutionId
     : null;
@@ -76,17 +83,13 @@ export default function AlumniProfile({ profile }: { profile: AlumniProfileData 
   const safeGithub = safeHttpsOrHttp(profile.githubUrl);
   const safePortfolio = safeHttpsOrHttp(profile.portfolioUrl);
 
-  const handleCopyLink = async () => {
-    try {
-      if (typeof window !== 'undefined' && navigator?.clipboard) {
-        await navigator.clipboard.writeText(window.location.href);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      }
-    } catch {
-      // Ignore clipboard permission failure
-    }
-  };
+  const profilePath = `/alumni/${encodeURIComponent(String(profile.publicId || profile._id))}`;
+  const shareUrl =
+    typeof window !== 'undefined' && window.location?.origin
+      ? `${window.location.origin}${profilePath}`
+      : profilePath;
+  const shareSubtitle =
+    profile.displayHeadline || [role, company].filter(Boolean).join(' at ');
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,10 +126,10 @@ export default function AlumniProfile({ profile }: { profile: AlumniProfileData 
   const skills = profile.skills || [];
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#F8F9FF] py-8 sm:py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto">
-        {/* Back & Share Bar */}
-        <div className="flex items-center justify-between mb-6">
+        {/* Back Link */}
+        <div className="flex items-center justify-between mb-5">
           <Link
             href="/search"
             className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-blue-600 transition-colors no-underline"
@@ -134,122 +137,157 @@ export default function AlumniProfile({ profile }: { profile: AlumniProfileData 
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Alumni Directory</span>
           </Link>
-
-          <button
-            type="button"
-            onClick={handleCopyLink}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:text-blue-600 hover:border-blue-200 transition-colors cursor-pointer shadow-xs"
-          >
-            {copied ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="text-emerald-700">Profile Link Copied</span>
-              </>
-            ) : (
-              <>
-                <Share2 className="w-3.5 h-3.5" />
-                <span>Share Profile</span>
-              </>
-            )}
-          </button>
         </div>
 
         {/* Main Profile Card */}
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden mb-10">
-          <div className="h-32 sm:h-40 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600" />
+        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden mb-10">
+          {/* Interactive 3D Dot Field Header Banner */}
+          <div className="relative h-36 sm:h-44 bg-white border-b border-slate-100 overflow-hidden">
+            <AntigravityHeroField />
 
-          <div className="px-6 sm:px-10 pb-10">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 -mt-16 sm:-mt-20 mb-8">
-              <div className="flex flex-col sm:flex-row sm:items-end gap-5">
-                <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full p-1.5 bg-white shadow-lg flex-shrink-0">
-                  <div className="w-full h-full rounded-full overflow-hidden bg-slate-100 flex items-center justify-center">
-                    {photo ? (
-                      <ImageWithFallback
-                        src={photo}
-                        fallbackSrc={photo}
-                        alt={name}
-                        className="w-full h-full object-cover object-center"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center text-white text-4xl font-bold">
-                        {name.charAt(0).toUpperCase()}
-                      </div>
-                    )}
+            <div className="relative z-10 flex items-center justify-between px-5 sm:px-7 pt-4 sm:pt-5 pointer-events-none">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 backdrop-blur-xs border border-slate-200/80 text-xs font-medium text-slate-700 shadow-2xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Verified Alumni Profile
+              </span>
+
+              <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-white/90 backdrop-blur-xs border border-slate-200/80 text-xs font-medium text-slate-500 shadow-2xs">
+                Move cursor for 3D dot field
+              </span>
+            </div>
+          </div>
+
+          <div className="px-6 sm:px-8 pb-8">
+            {/* Avatar + Identity + Share Action */}
+            <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
+              <div className="flex flex-col sm:flex-row sm:items-start gap-5">
+                {/* Overlapping Gradient-Ring Avatar */}
+                <div className="-mt-14 sm:-mt-16 relative z-10 w-28 h-28 sm:w-32 sm:h-32 rounded-full p-[3px] bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-600 shadow-md flex-shrink-0">
+                  <div className="w-full h-full rounded-full p-0.5 bg-white">
+                    <div className="w-full h-full rounded-full overflow-hidden bg-slate-100 flex items-center justify-center">
+                      {photo ? (
+                        <ImageWithFallback
+                          src={photo}
+                          fallbackSrc={photo}
+                          alt={name}
+                          className="w-full h-full object-cover object-center"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center text-white text-3xl sm:text-4xl font-bold tracking-tight">
+                          {getInitials(name)}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="pt-2 sm:pb-1">
+                {/* Badges, Name, Role / Company / Location */}
+                <div className="pt-1 sm:pt-4">
                   <div className="flex flex-wrap items-center gap-2 mb-2">
                     {profile.batch && (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100">
-                        <GraduationCap className="w-3.5 h-3.5" />
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-50 text-slate-700 border border-slate-200/80 tabular-nums">
+                        <GraduationCap className="w-3.5 h-3.5 text-blue-600" />
                         Batch of {profile.batch}
                       </span>
                     )}
                     {departmentName && (
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100">
                         {departmentName}
                       </span>
                     )}
                     {profile.availableForMentorship && (
-                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        <HeartHandshake className="w-3.5 h-3.5" />
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/80">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                         Mentor
                       </span>
                     )}
                     {profile.availableForReferrals && (
-                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/80">
                         <Award className="w-3.5 h-3.5" />
                         Referrals
                       </span>
                     )}
                     {profile.availableForGuestLecture && (
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200/80">
                         Guest Speaker
                       </span>
                     )}
                   </div>
 
-                  <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">{name}</h1>
+                  <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-950 leading-tight">
+                    {name}
+                  </h1>
 
-                  {(profile.displayHeadline || role || company) && (
-                    <p className="text-base text-slate-600 font-medium mt-1">
-                      {profile.displayHeadline || [role, company].filter(Boolean).join(' at ')}
-                    </p>
-                  )}
+                  {(profile.displayHeadline || role || company || location) && (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:text-[15px] text-slate-600 mt-1.5">
+                      {profile.displayHeadline ? (
+                        <span className="font-medium text-slate-800">
+                          {profile.displayHeadline}
+                        </span>
+                      ) : role || company ? (
+                        <span className="font-medium text-slate-800">
+                          {role}
+                          {role && company && (
+                            <span className="font-normal text-slate-500"> at </span>
+                          )}
+                          {company && (
+                            <span className="font-semibold text-blue-600">{company}</span>
+                          )}
+                        </span>
+                      ) : null}
 
-                  {location && (
-                    <p className="text-sm text-slate-500 flex items-center gap-1.5 mt-1.5">
-                      <MapPin className="w-4 h-4 text-slate-400" />
-                      <span>{location}</span>
-                    </p>
+                      {(profile.displayHeadline || role || company) && location && (
+                        <span className="text-slate-300" aria-hidden="true">
+                          •
+                        </span>
+                      )}
+
+                      {location && (
+                        <span className="inline-flex items-center gap-1 text-slate-500">
+                          <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                          <span>{location}</span>
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 sm:pb-2">
+              {/* Right Action Buttons */}
+              <div className="flex flex-wrap items-center gap-2 md:pt-4 md:justify-end flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowShareModal(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white text-sm font-semibold transition-colors shadow-xs cursor-pointer"
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>Share Details</span>
+                </button>
+
                 {safeLinkedin && (
                   <a
                     href={safeLinkedin}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition-colors shadow-sm no-underline"
+                    className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/70 text-xs sm:text-sm font-semibold transition-colors no-underline"
                   >
                     <Linkedin className="w-4 h-4" />
                     <span>LinkedIn Profile</span>
                   </a>
                 )}
+
                 {safeGithub && (
                   <a
                     href={safeGithub}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors no-underline"
+                    className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold transition-colors no-underline"
                   >
                     <Github className="w-4 h-4" />
                     <span>GitHub</span>
                   </a>
                 )}
+
                 {safePortfolio && (
                   <a
                     href={safePortfolio}
@@ -261,11 +299,12 @@ export default function AlumniProfile({ profile }: { profile: AlumniProfileData 
                     <span>Portfolio</span>
                   </a>
                 )}
+
                 {profile.allowContactRequests && (
                   <button
                     type="button"
                     onClick={() => setShowContactModal(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                   >
                     <MessageSquare className="w-4 h-4" />
                     <span>Contact Request</span>
@@ -274,120 +313,186 @@ export default function AlumniProfile({ profile }: { profile: AlumniProfileData 
               </div>
             </div>
 
-            {/* Academic & Professional Summary Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-slate-100">
-              <div className="rounded-2xl bg-slate-50/80 border border-slate-200/70 p-6">
-                <div className="flex items-center gap-2 text-slate-900 font-semibold mb-4">
-                  <School className="w-5 h-5 text-blue-600" />
-                  <h2 className="text-base font-bold">Academic Details</h2>
+            {/* Biography */}
+            {biography && (
+              <p className="mt-6 text-sm sm:text-[15px] text-slate-600 leading-relaxed max-w-3xl whitespace-pre-line">
+                {biography}
+              </p>
+            )}
+
+            {/* Professional Details & Academic Details Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 mt-6">
+              {/* Professional Details Card */}
+              <div className="md:col-span-7 rounded-2xl bg-white border border-slate-200/80 p-6 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200/70 flex items-center justify-center text-slate-600">
+                        <Briefcase className="w-4 h-4" />
+                      </span>
+                      <h2 className="text-[15px] font-bold text-slate-900">
+                        Professional Details
+                      </h2>
+                    </div>
+
+                    {sectorLabel && (
+                      <span className="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50/70 text-[11px] font-mono font-medium uppercase tracking-wider text-slate-500">
+                        {sectorLabel}
+                      </span>
+                    )}
+                  </div>
+
+                  {role || company || sector || location ? (
+                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 text-sm">
+                      {role && (
+                        <div>
+                          <dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+                            Designation
+                          </dt>
+                          <dd className="text-slate-900 font-semibold mt-1">{role}</dd>
+                        </div>
+                      )}
+                      {company && (
+                        <div>
+                          <dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+                            Organization / Company
+                          </dt>
+                          <dd className="text-slate-900 font-semibold mt-1 flex items-center gap-1.5">
+                            <Building2 className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                            <span>{company}</span>
+                          </dd>
+                        </div>
+                      )}
+                      {sectorLabel && (
+                        <div>
+                          <dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+                            Sector
+                          </dt>
+                          <dd className="text-slate-900 font-semibold mt-1">
+                            {sectorLabel}
+                          </dd>
+                        </div>
+                      )}
+                      {location && (
+                        <div>
+                          <dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+                            Location
+                          </dt>
+                          <dd className="text-slate-900 font-semibold mt-1 flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                            <span>{location}</span>
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                  ) : (
+                    <p className="text-sm text-slate-500">
+                      Professional details have not been shared publicly.
+                    </p>
+                  )}
                 </div>
-                <dl className="space-y-3 text-sm">
-                  {institutionObj && (
-                    <div>
-                      <dt className="text-slate-500 text-xs uppercase tracking-wider font-semibold">
-                        Institution
-                      </dt>
-                      <dd className="text-slate-900 font-medium mt-0.5">
-                        <Link
-                          href={`/institution/${institutionObj.slug}`}
-                          className="text-blue-600 hover:underline no-underline"
+
+                {skills.length > 0 && (
+                  <div className="pt-5 mt-6 border-t border-slate-100">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
+                      Focus Areas
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {skills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="px-3 py-1 rounded-lg bg-white border border-slate-200/90 text-xs font-medium text-slate-700"
                         >
-                          {institutionObj.name}
-                        </Link>
-                      </dd>
+                          {skill}
+                        </span>
+                      ))}
                     </div>
-                  )}
-                  {departmentName && (
-                    <div>
-                      <dt className="text-slate-500 text-xs uppercase tracking-wider font-semibold">
-                        Department
-                      </dt>
-                      <dd className="text-slate-900 font-medium mt-0.5">
-                        {institutionObj && departmentObj?.slug ? (
-                          <Link
-                            href={`/institution/${institutionObj.slug}/departments/${departmentObj.slug}`}
-                            className="text-blue-600 hover:underline no-underline"
-                          >
-                            {departmentName}
-                          </Link>
-                        ) : (
-                          departmentName
-                        )}
-                      </dd>
-                    </div>
-                  )}
-                  {profile.batch && (
-                    <div>
-                      <dt className="text-slate-500 text-xs uppercase tracking-wider font-semibold">
-                        Graduation Batch
-                      </dt>
-                      <dd className="text-slate-900 font-medium mt-0.5">{profile.batch}</dd>
-                    </div>
-                  )}
-                </dl>
+                  </div>
+                )}
               </div>
 
-              <div className="rounded-2xl bg-slate-50/80 border border-slate-200/70 p-6">
-                <div className="flex items-center gap-2 text-slate-900 font-semibold mb-4">
-                  <Briefcase className="w-5 h-5 text-indigo-600" />
-                  <h2 className="text-base font-bold">Professional Details</h2>
-                </div>
-                {role || company || sector || location ? (
-                  <dl className="space-y-3 text-sm">
-                    {role && (
+              {/* Academic Details Card */}
+              <div className="md:col-span-5 rounded-2xl bg-white border border-slate-200/80 p-6 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-slate-100">
+                    <span className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200/70 flex items-center justify-center text-slate-600">
+                      <GraduationCap className="w-4 h-4" />
+                    </span>
+                    <h2 className="text-[15px] font-bold text-slate-900">
+                      Academic Details
+                    </h2>
+                  </div>
+
+                  <dl className="space-y-4 text-sm">
+                    {departmentName && (
                       <div>
-                        <dt className="text-slate-500 text-xs uppercase tracking-wider font-semibold">
-                          Designation
+                        <dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+                          Department
                         </dt>
-                        <dd className="text-slate-900 font-medium mt-0.5">{role}</dd>
-                      </div>
-                    )}
-                    {company && (
-                      <div>
-                        <dt className="text-slate-500 text-xs uppercase tracking-wider font-semibold">
-                          Organization / Company
-                        </dt>
-                        <dd className="text-slate-900 font-medium mt-0.5 flex items-center gap-1.5">
-                          <Building2 className="w-4 h-4 text-slate-400" />
-                          <span>{company}</span>
+                        <dd className="text-slate-900 font-semibold mt-1">
+                          {institutionObj && departmentObj?.slug ? (
+                            <Link
+                              href={`/institution/${institutionObj.slug}/departments/${departmentObj.slug}`}
+                              className="text-slate-900 hover:text-blue-600 transition-colors no-underline"
+                            >
+                              {departmentName}
+                            </Link>
+                          ) : (
+                            departmentName
+                          )}
                         </dd>
                       </div>
                     )}
-                    {sector && (
+                    {profile.batch && (
                       <div>
-                        <dt className="text-slate-500 text-xs uppercase tracking-wider font-semibold">
-                          Sector
+                        <dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+                          Graduation Batch
                         </dt>
-                        <dd className="text-slate-900 font-medium mt-0.5">
-                          {sector.replace(/_/g, ' ')}
+                        <dd className="text-slate-900 font-semibold mt-1 tabular-nums">
+                          {profile.batch}
                         </dd>
                       </div>
                     )}
-                    {location && (
+                    {institutionObj && (
                       <div>
-                        <dt className="text-slate-500 text-xs uppercase tracking-wider font-semibold">
-                          Location
+                        <dt className="text-[11px] uppercase tracking-wider font-semibold text-slate-400">
+                          Institution
                         </dt>
-                        <dd className="text-slate-900 font-medium mt-0.5">{location}</dd>
+                        <dd className="text-slate-900 font-semibold mt-1">
+                          <Link
+                            href={`/institution/${institutionObj.slug}`}
+                            className="text-slate-900 hover:text-blue-600 transition-colors no-underline"
+                          >
+                            {institutionObj.name}
+                          </Link>
+                        </dd>
                       </div>
                     )}
                   </dl>
-                ) : (
-                  <p className="text-sm text-slate-500">
-                    Professional details have not been shared publicly.
-                  </p>
-                )}
+                </div>
+
+                <div className="pt-4 mt-6 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 font-medium">Portal Verification</span>
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    Verified Graduate
+                  </span>
+                </div>
               </div>
             </div>
 
             {/* Experience & Higher Education */}
             {(experiences.length > 0 || higherEd.length > 0) && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
                 {experiences.length > 0 && (
-                  <div className="rounded-2xl bg-slate-50/80 border border-slate-200/70 p-6">
-                    <div className="flex items-center gap-2 text-slate-900 font-semibold mb-4">
-                      <Briefcase className="w-5 h-5 text-blue-600" />
-                      <h2 className="text-base font-bold">Career Experience</h2>
+                  <div className="rounded-2xl bg-white border border-slate-200/80 p-6">
+                    <div className="flex items-center gap-2.5 pb-4 mb-4 border-b border-slate-100">
+                      <span className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200/70 flex items-center justify-center text-slate-600">
+                        <Briefcase className="w-4 h-4" />
+                      </span>
+                      <h2 className="text-[15px] font-bold text-slate-900">
+                        Career Experience
+                      </h2>
                     </div>
                     <ul className="space-y-4">
                       {experiences.map((exp, i) => (
@@ -395,7 +500,7 @@ export default function AlumniProfile({ profile }: { profile: AlumniProfileData 
                           <p className="text-sm font-semibold text-slate-900">{exp.title}</p>
                           <p className="text-xs font-medium text-blue-700">{exp.company}</p>
                           {(exp.startYear || exp.endYear || exp.isCurrent) && (
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                               {exp.startYear || ''} – {exp.isCurrent ? 'Present' : exp.endYear || ''}
                             </p>
                           )}
@@ -409,10 +514,14 @@ export default function AlumniProfile({ profile }: { profile: AlumniProfileData 
                 )}
 
                 {higherEd.length > 0 && (
-                  <div className="rounded-2xl bg-slate-50/80 border border-slate-200/70 p-6">
-                    <div className="flex items-center gap-2 text-slate-900 font-semibold mb-4">
-                      <BookOpen className="w-5 h-5 text-purple-600" />
-                      <h2 className="text-base font-bold">Higher Education</h2>
+                  <div className="rounded-2xl bg-white border border-slate-200/80 p-6">
+                    <div className="flex items-center gap-2.5 pb-4 mb-4 border-b border-slate-100">
+                      <span className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200/70 flex items-center justify-center text-slate-600">
+                        <BookOpen className="w-4 h-4" />
+                      </span>
+                      <h2 className="text-[15px] font-bold text-slate-900">
+                        Higher Education
+                      </h2>
                     </div>
                     <ul className="space-y-4">
                       {higherEd.map((ed, i) => (
@@ -423,7 +532,7 @@ export default function AlumniProfile({ profile }: { profile: AlumniProfileData 
                           </p>
                           <p className="text-xs font-medium text-purple-700">{ed.university}</p>
                           {(ed.startYear || ed.completionYear) && (
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                               {ed.startYear || ''} {ed.completionYear ? `– ${ed.completionYear}` : ''}
                             </p>
                           )}
@@ -435,37 +544,10 @@ export default function AlumniProfile({ profile }: { profile: AlumniProfileData 
               </div>
             )}
 
-            {/* Biography & Skills */}
-            {(biography || skills.length > 0) && (
-              <div className="mt-6 rounded-2xl bg-slate-50/80 border border-slate-200/70 p-6">
-                <div className="flex items-center gap-2 text-slate-900 font-semibold mb-2">
-                  <User className="w-5 h-5 text-blue-600" />
-                  <h2 className="text-base font-bold">About &amp; Skills</h2>
-                </div>
-                {biography && (
-                  <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                    {biography}
-                  </p>
-                )}
-                {skills.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mt-4">
-                    {skills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="px-3 py-1 rounded-full bg-white border border-slate-200 text-xs font-medium text-slate-700"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
             {/* Privacy-Controlled Contact Information */}
             {(profile.email || profile.phone) && (
-              <div className="mt-6 rounded-2xl bg-slate-50/80 border border-slate-200/70 p-6">
-                <h2 className="text-base font-bold text-slate-900 mb-3">Contact</h2>
+              <div className="mt-5 rounded-2xl bg-white border border-slate-200/80 p-6">
+                <h2 className="text-[15px] font-bold text-slate-900 mb-3">Contact</h2>
                 <div className="flex flex-wrap gap-6 text-sm text-slate-700">
                   {profile.email && (
                     <a
@@ -522,6 +604,15 @@ export default function AlumniProfile({ profile }: { profile: AlumniProfileData 
           </section>
         )}
       </div>
+
+      {/* Share Alumni Details Modal */}
+      <ShareProfileModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        name={name}
+        subtitle={shareSubtitle}
+        profileUrl={shareUrl}
+      />
 
       {/* Privacy-Preserving Contact Request Modal */}
       {showContactModal && (

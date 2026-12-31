@@ -6,11 +6,18 @@ const { normalizeAliasKey } = require('../seeds/institutions');
 const {
   escapeRegex,
   normalizeText,
-  isIgnorableToken,
   hasNoSqlOperator,
   parsePagination,
   pickSort
 } = require('../utils/query');
+const {
+  extractEmployerRaw,
+  extractCityRaw,
+  normalizeEmployer,
+  normalizeCity,
+  buildNormalizedCompanyRegex,
+  buildNormalizedCityRegex
+} = require('../utils/normalization');
 const {
   publicAlumniFilter,
   PUBLIC_INTERNAL_EXCLUSION,
@@ -199,7 +206,7 @@ const searchPublicAlumni = async (rawQuery = {}) => {
   }
 
   if (locationParam && locationParam.toLowerCase() !== 'all locations') {
-    const locRegex = new RegExp(escapeRegex(locationParam), 'i');
+    const locRegex = buildNormalizedCityRegex(locationParam);
     andConditions.push({
       'privacySettings.showLocation': { $ne: false },
       $or: [{ location: locRegex }, { currentLocation: locRegex }, { currentCity: locRegex }]
@@ -207,7 +214,7 @@ const searchPublicAlumni = async (rawQuery = {}) => {
   }
 
   if (companyParam && companyParam.toLowerCase() !== 'all companies') {
-    const compRegex = new RegExp(escapeRegex(companyParam), 'i');
+    const compRegex = buildNormalizedCompanyRegex(companyParam);
     andConditions.push({
       'privacySettings.showCurrentCompany': { $ne: false },
       $or: [{ company: compRegex }, { companyName: compRegex }, { currentCompany: compRegex }]
@@ -306,21 +313,16 @@ const searchPublicAlumni = async (rawQuery = {}) => {
     const privacy = doc.privacySettings || {};
 
     if (privacy.showCurrentCompany !== false) {
-      const comp = normalizeText(doc.currentCompany || doc.company || doc.companyName || '');
-      if (!isIgnorableToken(comp)) {
-        const key = comp.toLowerCase();
-        if (!companyMap.has(key)) companyMap.set(key, comp);
+      const normEmp = normalizeEmployer(extractEmployerRaw(doc));
+      if (normEmp && !companyMap.has(normEmp.key)) {
+        companyMap.set(normEmp.key, normEmp.display);
       }
     }
 
     if (privacy.showLocation !== false) {
-      const loc = normalizeText(doc.currentCity || doc.location || doc.currentLocation || '');
-      if (!isIgnorableToken(loc)) {
-        const primaryCity = normalizeText(loc.split(/[,•|]/)[0]);
-        if (!isIgnorableToken(primaryCity)) {
-          const key = primaryCity.toLowerCase();
-          if (!cityMap.has(key)) cityMap.set(key, primaryCity);
-        }
+      const normCity = normalizeCity(extractCityRaw(doc));
+      if (normCity && !cityMap.has(normCity.key)) {
+        cityMap.set(normCity.key, normCity.display);
       }
     }
 

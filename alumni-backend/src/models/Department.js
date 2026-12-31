@@ -1,5 +1,24 @@
 const mongoose = require('mongoose');
 
+const verificationMetaSchema = new mongoose.Schema({
+  sourceUrls: { type: [String], default: [] },
+  verifiedAt: { type: String, trim: true, default: '' },
+  verificationStatus: {
+    type: String,
+    enum: ['VERIFIED', 'PARTIAL', 'UNCONFIRMED'],
+    default: 'VERIFIED'
+  },
+  notes: { type: [String], default: [] }
+}, { _id: false });
+
+const departmentFacultySchema = new mongoose.Schema({
+  name: { type: String, required: true, trim: true },
+  designation: { type: String, trim: true, default: '' },
+  isHod: { type: Boolean, default: false },
+  qualification: { type: String, trim: true, default: '' },
+  specialization: { type: String, trim: true, default: '' }
+}, { _id: true });
+
 const hodSchema = new mongoose.Schema({
   name: { type: String, trim: true, default: '' },
   designation: { type: String, trim: true, default: '' },
@@ -47,6 +66,21 @@ const departmentSchema = new mongoose.Schema({
     trim: true,
     default: ''
   },
+  regularProgramCode: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  lateralProgramCode: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  programCodeSourceLabel: {
+    type: String,
+    trim: true,
+    default: ''
+  },
   description: {
     type: String,
     default: ''
@@ -60,18 +94,59 @@ const departmentSchema = new mongoose.Schema({
     default: 3
   },
   establishedYear: {
-    type: Number
+    type: Number,
+    default: null
+  },
+  introducedYear: {
+    type: Number,
+    default: null
   },
   intake: {
-    type: Number
+    type: Number,
+    default: null
+  },
+  regularIntake: {
+    type: Number,
+    default: null
+  },
+  lateralIntake: {
+    type: Number,
+    default: null
+  },
+  totalIntake: {
+    type: Number,
+    default: null
+  },
+  admissionStatus: {
+    type: String,
+    enum: ['ACTIVE', 'UNCONFIRMED', 'HISTORICAL'],
+    default: 'ACTIVE'
+  },
+  admissionStatusNote: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  hodConfirmationStatus: {
+    type: String,
+    enum: ['CONFIRMED', 'NOT_CONFIRMED'],
+    default: 'NOT_CONFIRMED'
   },
   headOfDepartment: {
     type: hodSchema,
     default: () => ({})
   },
+  faculty: {
+    type: [departmentFacultySchema],
+    default: []
+  },
   laboratories: {
     type: [laboratorySchema],
     default: []
+  },
+  verification: {
+    type: verificationMetaSchema,
+    default: () => ({})
   },
   historicalAliases: {
     type: [String],

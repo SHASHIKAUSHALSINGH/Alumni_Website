@@ -42,10 +42,10 @@ const MOCK_INSTITUTIONS = [
     shortName: 'GP Bhilihili',
     slug: 'gp-bhilihili',
     establishedYear: 2010,
-    address: 'Government Polytechnic Bhilihili, Tarwa, Lalganj, Azamgarh – 276123',
+    address: 'Bhilihili, Tarwa, Lalganj Tehsil, Azamgarh, Uttar Pradesh',
     contactEmail: 'gpazamgarh.bhilihili@gmail.com',
-    contactPhone: '+91-9532950104',
-    website: 'http://www.gpbhilihili.in',
+    contactPhone: '9532950104',
+    website: 'https://www.gpbhilihili.in/',
     officeHours: '',
     googleMapsUrl: '',
   },
@@ -75,7 +75,7 @@ describe('ContactPage & Footer Social Links (1.6, 1.10)', () => {
 
     // Switch institution to GP Bhilihili
     await user.click(screen.getByRole('button', { name: /GP Bhilihili/i }));
-    expect(screen.getByText(/Tarwa, Lalganj, Azamgarh/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tarwa, Lalganj Tehsil, Azamgarh/i)).toBeInTheDocument();
     expect(screen.getByText('gpazamgarh.bhilihili@gmail.com')).toBeInTheDocument();
 
     // Fill and submit contact form

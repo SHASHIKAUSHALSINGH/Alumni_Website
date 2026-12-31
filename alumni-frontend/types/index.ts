@@ -1,7 +1,40 @@
+export interface VerificationMeta {
+  sourceUrls?: string[];
+  verifiedAt?: string;
+  verificationStatus?: 'VERIFIED' | 'PARTIAL' | 'UNCONFIRMED';
+  notes?: string[];
+}
+
+export interface PublishedSeatIntake {
+  total?: number | null;
+  regular?: number | null;
+  lateral?: number | null;
+}
+
+export interface DepartmentFacultyMember {
+  _id?: string;
+  name: string;
+  designation?: string;
+  isHod?: boolean;
+  qualification?: string;
+  specialization?: string;
+}
+
+export interface InstitutionMetrics {
+  publishedAlumniCount: number;
+  unassignedLegacyAlumniCount: number;
+}
+
+export interface DepartmentMetrics {
+  publishedAlumniCount: number;
+  unassignedDepartmentAlumniCount: number;
+}
+
 export interface PrincipalDetails {
   name?: string;
   title?: string;
   qualification?: string;
+  specialization?: string;
   email?: string;
   phone?: string;
   joining?: string;
@@ -37,6 +70,7 @@ export interface InstitutionFacultyMember {
   name: string;
   designation?: string;
   departmentSlug?: string;
+  isHod?: boolean;
   qualification?: string;
   experience?: string;
   subjects?: string;
@@ -51,6 +85,8 @@ export interface Institution {
   slug: string;
   legacyKey?: string;
   institutionCode?: string;
+  institutionType?: string;
+  heroTagline?: string;
   logo?: string;
   establishedYear: number;
   description?: string;
@@ -59,6 +95,8 @@ export interface Institution {
   affiliation?: string;
   approvalDetails?: string;
   address?: string;
+  locationLabel?: string;
+  addressNote?: string;
   district?: string;
   state?: string;
   postalCode?: string;
@@ -67,10 +105,17 @@ export interface Institution {
   officeHours?: string;
   website?: string;
   googleMapsUrl?: string;
+  reportedFacultyStaffCount?: number | null;
+  coreDepartmentCount?: number | null;
+  publishedSeatIntake?: PublishedSeatIntake;
   facilities?: InstitutionFacility[];
   milestones?: InstitutionMilestone[];
   campusImages?: InstitutionCampusImage[];
   faculty?: InstitutionFacultyMember[];
+  verification?: VerificationMeta;
+  departments?: Department[];
+  campusGallery?: GalleryItem[];
+  metrics?: InstitutionMetrics;
   isActive?: boolean;
 }
 
@@ -81,11 +126,21 @@ export interface Department {
   shortName?: string;
   slug: string;
   departmentCode?: string;
+  regularProgramCode?: string;
+  lateralProgramCode?: string;
+  programCodeSourceLabel?: string;
   description?: string;
   courseType?: string;
   courseDuration?: number;
-  establishedYear?: number;
-  intake?: number;
+  establishedYear?: number | null;
+  introducedYear?: number | null;
+  intake?: number | null;
+  regularIntake?: number | null;
+  lateralIntake?: number | null;
+  totalIntake?: number | null;
+  admissionStatus?: 'ACTIVE' | 'UNCONFIRMED' | 'HISTORICAL';
+  admissionStatusNote?: string;
+  hodConfirmationStatus?: 'CONFIRMED' | 'NOT_CONFIRMED';
   headOfDepartment?: {
     name?: string;
     designation?: string;
@@ -97,6 +152,7 @@ export interface Department {
     bio?: string;
     photo?: string;
   };
+  faculty?: DepartmentFacultyMember[];
   laboratories?: Array<{
     _id?: string;
     name: string;
@@ -105,6 +161,8 @@ export interface Department {
     equipment?: string[];
   }>;
   historicalAliases?: string[];
+  verification?: VerificationMeta;
+  publishedAlumniCount?: number;
   isActive?: boolean;
   isAvailableForRegistration?: boolean;
 }
