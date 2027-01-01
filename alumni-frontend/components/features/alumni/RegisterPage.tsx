@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Building2,
@@ -10,7 +11,6 @@ import {
   Check,
   Clock,
   Compass,
-  Eye,
   Loader2,
   Lock,
   MessageCircle,
@@ -26,7 +26,7 @@ import Link from "next/link";
 import confetti from "canvas-confetti";
 import { alumniApi, institutionApi } from "@/lib/api";
 import type { Department, Institution } from "@/types";
-import LiveAlumniCard from "./LiveAlumniCard";
+import LiveAlumniCard, { CompactStickyAlumniPreview } from "./LiveAlumniCard";
 
 type FormValues = {
   firstName: string;
@@ -161,12 +161,33 @@ function createSubmissionKey(): string {
   return `reg-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 }
 
+function validateEmailInput(raw: string): true | string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return "Email address is required";
+  if (/\s/.test(trimmed)) return "Email address cannot contain spaces";
+  if (trimmed.includes("..")) return "Please enter a valid email address";
+  const [local, domain, ...rest] = trimmed.split("@");
+  if (!local || !domain || rest.length > 0) {
+    return "Please enter a valid email address (e.g., name@example.com)";
+  }
+  if (local.startsWith(".") || local.endsWith(".")) {
+    return "Please enter a valid email address";
+  }
+  if (
+    !/^[A-Za-z0-9._%+-]+$/.test(local) ||
+    !/^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(domain)
+  ) {
+    return "Please enter a valid email address (e.g., name@example.com)";
+  }
+  return true;
+}
+
 function validatePhoneInput(raw: string, countryCode: string): true | string {
   const trimmed = (raw || "").trim();
   if (!trimmed) return "Mobile number is required";
 
   if (!/^[0-9+\-().\s]+$/.test(trimmed)) {
-    return "Phone number contains invalid characters";
+    return "Mobile number can only contain digits";
   }
 
   let cleaned = trimmed.replace(/[\s\-().]/g, "");
@@ -181,12 +202,12 @@ function validatePhoneInput(raw: string, countryCode: string): true | string {
       if (sub.length === 11 && sub.startsWith("0")) sub = sub.slice(1);
       return (
         /^[6-9]\d{9}$/.test(sub) ||
-        "Please enter a valid 10-digit Indian mobile number"
+        "Enter a valid 10-digit Indian mobile number starting with 6-9"
       );
     }
     return (
       /^\+[1-9]\d{6,14}$/.test(cleaned) ||
-      "Please enter a valid international phone number"
+      "Enter a valid international mobile number"
     );
   }
 
@@ -196,14 +217,14 @@ function validatePhoneInput(raw: string, countryCode: string): true | string {
     else if (sub.length === 12 && sub.startsWith("91")) sub = sub.slice(2);
     return (
       /^[6-9]\d{9}$/.test(sub) ||
-      "Please enter a valid 10-digit Indian mobile number"
+      "Enter a valid 10-digit Indian mobile number starting with 6-9"
     );
   }
 
   const ccDigits = (countryCode || "").replace(/\D/g, "");
   return (
     /^\+[1-9]\d{6,14}$/.test(`+${ccDigits}${cleaned}`) ||
-    "Please enter a valid phone number"
+    "Enter a valid mobile number (7-15 digits)"
   );
 }
 
@@ -230,6 +251,20 @@ export default function RegisterPage({
   );
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [toastTick, setToastTick] = useState(0);
+
+  const showErrorToast = (message: string) => {
+    setError(message);
+    setToastTick((prev) => prev + 1);
+  };
+
+  useEffect(() => {
+    if (!error) return;
+    const timer = window.setTimeout(() => {
+      setError(null);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [error, toastTick]);
 
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -242,7 +277,7 @@ export default function RegisterPage({
   const [isLoadingDepartments, setIsLoadingDepartments] = useState(false);
 
   const [skillInput, setSkillInput] = useState("");
-  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
+  const [mobilePreviewExpanded, setMobilePreviewExpanded] = useState(false);
   const [shareToast, setShareToast] = useState(false);
   const [shakeTick, setShakeTick] = useState(0);
 
@@ -255,6 +290,7 @@ export default function RegisterPage({
     handleSubmit,
     formState: { errors },
     trigger,
+    getFieldState,
     getValues,
     setValue,
     watch,
@@ -351,7 +387,7 @@ export default function RegisterPage({
       })
       .catch((err) => {
         if (err?.name !== "AbortError") {
-          setError(
+          showErrorToast(
             "Unable to load institutions. Please refresh and try again."
           );
         }
@@ -402,7 +438,7 @@ export default function RegisterPage({
       .catch((err) => {
         if (err?.name !== "AbortError") {
           setDepartments([]);
-          setError("Unable to load departments for the selected institution.");
+          showErrorToast("Unable to load departments for the selected institution.");
         }
       })
       .finally(() => {
@@ -443,8 +479,13 @@ export default function RegisterPage({
   const processPhotoFile = (file?: File | null) => {
     if (!file) return;
 
+    if (!file.type.startsWith("image/")) {
+      showErrorToast("Please upload a valid image file (JPG, PNG, or WebP)");
+      return;
+    }
+
     if (file.size > 5 * 1024 * 1024) {
-      setError("Photo size should be less than 5MB");
+      showErrorToast("Photo size should be less than 5MB");
       return;
     }
 
@@ -546,6 +587,12 @@ export default function RegisterPage({
       setStep((prev) => Math.min(prev + 1, totalSteps));
     } else {
       setShakeTick((prev) => prev + 1);
+      const firstError = fieldsToValidate
+        .map((field) => getFieldState(field).error?.message)
+        .find(Boolean);
+      showErrorToast(
+        firstError || "Please fill in all required fields correctly."
+      );
     }
   };
 
@@ -572,7 +619,7 @@ export default function RegisterPage({
     }
     if (submittingRef.current) return;
 
-    const allValid = await trigger([
+    const submitFields: Array<keyof FormValues> = [
       "firstName",
       "lastName",
       "email",
@@ -583,9 +630,17 @@ export default function RegisterPage({
       "currentStatus",
       "currentStatusOther",
       "hometown",
-    ]);
+      "linkedin",
+    ];
+    const allValid = await trigger(submitFields);
     if (!allValid) {
       setShakeTick((prev) => prev + 1);
+      const firstError = submitFields
+        .map((field) => getFieldState(field).error?.message)
+        .find(Boolean);
+      showErrorToast(
+        firstError || "Please fill in all required fields correctly."
+      );
       return;
     }
 
@@ -652,7 +707,7 @@ export default function RegisterPage({
       }
       setIsSubmitted(true);
     } catch (err) {
-      setError(
+      showErrorToast(
         err instanceof Error ? err.message : "Failed to submit registration"
       );
     } finally {
@@ -667,7 +722,15 @@ export default function RegisterPage({
       void nextStep();
       return;
     }
-    void handleSubmit(onSubmit)(e);
+    void handleSubmit(onSubmit, (fieldErrors) => {
+      setShakeTick((prev) => prev + 1);
+      const firstError = Object.values(fieldErrors)
+        .map((err) => err?.message)
+        .find(Boolean);
+      showErrorToast(
+        firstError || "Please check all required fields before submitting."
+      );
+    })(e);
   };
 
   const handleShareProfileLink = async () => {
@@ -687,15 +750,24 @@ export default function RegisterPage({
     window.setTimeout(() => setShareToast(false), 2600);
   };
 
+  const resolvedCurrentStatus =
+    watched.currentStatus === "Other"
+      ? (watched.currentStatusOther || "").trim()
+      : (watched.currentStatus || "").trim();
+
+  const resolvedCardLocation =
+    (watched.location || "").trim() || (watched.hometown || "").trim();
+
   const shimmerKey = [
     watched.firstName,
     watched.lastName,
     watched.institutionId,
     watched.departmentId,
     watched.batch,
+    resolvedCurrentStatus,
     watched.currentRole,
     watched.currentCompany,
-    watched.location,
+    resolvedCardLocation,
     watched.skills,
     watched.availableForMentorship,
     watched.availableForReferrals,
@@ -714,9 +786,10 @@ export default function RegisterPage({
     institutionShortName: selectedInstitution?.shortName || "",
     departmentName: selectedDepartment?.name || "",
     batch: watched.batch || "",
+    currentStatus: resolvedCurrentStatus,
     currentRole: watched.currentRole || "",
     currentCompany: watched.currentCompany || "",
-    location: watched.location || "",
+    location: resolvedCardLocation,
     skills: selectedSkills,
     availableForMentorship: Boolean(watched.availableForMentorship),
     availableForReferrals: Boolean(watched.availableForReferrals),
@@ -841,16 +914,48 @@ export default function RegisterPage({
   return (
     <div className="min-h-screen bg-[#EBE7E2] py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto">
-        {/* Mobile Floating Preview Pill */}
-        <div className="lg:hidden sticky top-18 z-30 mb-5 flex justify-center">
-          <button
-            type="button"
-            onClick={() => setMobilePreviewOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 backdrop-blur-md border border-[#313607]/15 shadow-md text-xs font-semibold text-[#313607] hover:border-[#D8369C]/40 transition-all cursor-pointer active:scale-95"
-          >
-            <Eye className="w-3.5 h-3.5 text-[#D8369C]" />
-            <span>Preview My Card</span>
-          </button>
+        {/* Mobile Always-Visible Sticky Live Preview Card (Single Morphing Card) */}
+        <div className="lg:hidden sticky top-16 z-30 mb-5">
+          <AnimatePresence mode="wait" initial={false}>
+            {!mobilePreviewExpanded ? (
+              <motion.div
+                key="mobile-preview-mini"
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+              >
+                <CompactStickyAlumniPreview
+                  firstName={cardProps.firstName}
+                  lastName={cardProps.lastName}
+                  photoPreview={cardProps.photoPreview}
+                  institutionName={cardProps.institutionName}
+                  institutionShortName={cardProps.institutionShortName}
+                  departmentName={cardProps.departmentName}
+                  batch={cardProps.batch}
+                  currentStatus={cardProps.currentStatus}
+                  currentRole={cardProps.currentRole}
+                  currentCompany={cardProps.currentCompany}
+                  expanded={false}
+                  onToggle={() => setMobilePreviewExpanded(true)}
+                />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="mobile-preview-full"
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+              >
+                <LiveAlumniCard
+                  {...cardProps}
+                  compact
+                  onCollapse={() => setMobilePreviewExpanded(false)}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* 60/40 Split-Screen Layout */}
@@ -954,15 +1059,6 @@ export default function RegisterPage({
 
             {/* Active Form Card */}
             <div className="rounded-3xl bg-white border border-[#313607]/10 shadow-[0_14px_38px_-14px_rgba(49,54,7,0.12)] p-6 sm:p-8">
-              {error && (
-                <div
-                  role="alert"
-                  className="mb-6 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 font-medium"
-                >
-                  {error}
-                </div>
-              )}
-
               <form
                 onSubmit={handleFormSubmit}
                 onKeyDown={handleFormKeyDown}
@@ -1147,14 +1243,11 @@ export default function RegisterPage({
                         <input
                           id="reg-email"
                           type="email"
+                          inputMode="email"
+                          autoComplete="email"
                           placeholder="rahul.verma@gmail.com"
                           {...register("email", {
-                            required: "Email is required",
-                            pattern: {
-                              value:
-                                /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                              message: "Invalid email address",
-                            },
+                            validate: (val) => validateEmailInput(val),
                           })}
                           className={`${INPUT_BASE_CLASS} ${
                             errors.email ? "border-red-500" : ""
@@ -1196,7 +1289,22 @@ export default function RegisterPage({
                           <input
                             id="reg-phone"
                             type="tel"
+                            inputMode="tel"
+                            autoComplete="tel-national"
+                            maxLength={16}
                             {...register("phone", {
+                              onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                                const sanitized = e.target.value.replace(
+                                  /[^0-9+\-().\s]/g,
+                                  ""
+                                );
+                                if (sanitized !== e.target.value) {
+                                  setValue("phone", sanitized, {
+                                    shouldValidate: true,
+                                    shouldDirty: true,
+                                  });
+                                }
+                              },
                               validate: (val) =>
                                 validatePhoneInput(
                                   val,
@@ -1881,39 +1989,31 @@ export default function RegisterPage({
         </div>
       </div>
 
-      {/* Mobile Preview Drawer / Modal */}
+      {/* Bottom Error Toast (Mobile-First, Always Visible) */}
       <AnimatePresence>
-        {mobilePreviewOpen && (
+        {error && (
           <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Live Alumni Card Preview"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setMobilePreviewOpen(false)}
-            className="lg:hidden fixed inset-0 z-50 bg-[#313607]/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-4"
+            key={toastTick}
+            role="alert"
+            aria-live="assertive"
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 36, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-2rem)] max-w-md rounded-2xl bg-[#1F1215] border border-red-400/40 text-white px-4 py-3.5 shadow-[0_18px_40px_-10px_rgba(0,0,0,0.45)] flex items-start gap-3"
           >
-            <motion.div
-              initial={prefersReducedMotion ? false : { y: 40, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={prefersReducedMotion ? undefined : { y: 40, opacity: 0 }}
-              transition={{ duration: 0.22 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md"
+            <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+            <p className="text-sm font-medium leading-snug text-red-50 flex-1">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              aria-label="Dismiss error"
+              className="p-1 -mr-1 -mt-0.5 rounded-lg text-red-200/75 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
             >
-              <div className="flex justify-end mb-2">
-                <button
-                  type="button"
-                  onClick={() => setMobilePreviewOpen(false)}
-                  aria-label="Close preview"
-                  className="w-9 h-9 rounded-full bg-white text-[#313607] shadow-md flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <LiveAlumniCard {...cardProps} />
-            </motion.div>
+              <X className="w-4 h-4" />
+            </button>
           </motion.div>
         )}
       </AnimatePresence>
