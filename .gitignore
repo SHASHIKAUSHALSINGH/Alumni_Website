@@ -55,3 +55,8 @@ database/*.sqlite
 .agent/AGENTS.md
 .agent/
 .cursor
+.agents/
+.agent-skills/
+.agents/skills/
+.claude/
+.

@@ -1,0 +1,284 @@
+/* Hallmark · theme: editorial-portrait · skills: unslop, frontend-design, hallmark, ui-ux-pro-max · component: FacultyProfileCard */
+/* Critique: Jack-Lawson-inspired nested-radius porcelain portrait card (28px outer / 18px inner), warm studio backdrop for portraits/monograms, clean 2-line bio, icon+meta footer with pill action */
+
+.fp-card {
+  --fp-surface: #ffffff;
+  --fp-studio-bg: #ebe7df;
+  --fp-studio-highlight: #f5f2ec;
+  --fp-ink: #141714;
+  --fp-ink-secondary: rgba(20, 23, 20, 0.64);
+  --fp-ink-muted: rgba(20, 23, 20, 0.48);
+  --fp-rule: rgba(20, 23, 20, 0.08);
+  --fp-pill-bg: #efede8;
+  --fp-pill-hover-bg: #1c2117;
+  --fp-pill-hover-ink: #faf9f6;
+  --fp-accent: #1c2117;
+  --fp-accent-green: oklch(44% 0.11 160);
+  --fp-focus: oklch(45% 0.14 160);
+  --fp-radius-outer: 28px;
+  --fp-radius-inner: 18px;
+  --fp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px;
+  border-radius: var(--fp-radius-outer);
+  background: var(--fp-surface);
+  border: 1px solid var(--fp-rule);
+  box-shadow:
+    0 1px 2px rgba(20, 23, 20, 0.04),
+    0 18px 40px -22px rgba(20, 23, 20, 0.18);
+  transition:
+    transform 240ms var(--fp-ease),
+    box-shadow 240ms var(--fp-ease),
+    border-color 240ms var(--fp-ease);
+}
+
+.fp-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(20, 23, 20, 0.15);
+  box-shadow:
+    0 2px 4px rgba(20, 23, 20, 0.05),
+    0 26px 48px -22px rgba(20, 23, 20, 0.24);
+}
+
+/* Inset portrait container (nested radius: 28px - 10px = 18px) */
+.fp-card__media {
+  position: relative;
+  width: 100%;
+  border-radius: var(--fp-radius-inner);
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse 85% 75% at 50% 24%,
+    var(--fp-studio-highlight) 0%,
+    var(--fp-studio-bg) 100%
+  );
+  border: 1px solid rgba(20, 23, 20, 0.05);
+}
+
+.fp-card__media--principal {
+  height: 224px;
+}
+
+@media (min-width: 640px) {
+  .fp-card__media--principal {
+    height: 256px;
+  }
+}
+
+.fp-card__media--faculty {
+  height: 184px;
+}
+
+/* Subtle paper grain over studio monogram backdrop */
+.fp-card__grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* Editorial monogram when no portrait photo is provided */
+.fp-card__monogram-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.fp-card__monogram-disc {
+  width: 84px;
+  height: 84px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(20, 23, 20, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 12px 24px -12px rgba(20, 23, 20, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fp-ink);
+  font-weight: 600;
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
+}
+
+.fp-card__media--faculty .fp-card__monogram-disc {
+  width: 72px;
+  height: 72px;
+  font-size: 1.45rem;
+}
+
+/* Quiet frosted role pill tucked into top-left of portrait */
+.fp-card__role-pill {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(20, 23, 20, 0.08);
+  color: var(--fp-ink);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.fp-card__role-pill--hod {
+  background: var(--fp-accent);
+  border-color: var(--fp-accent);
+  color: #faf9f6;
+}
+
+/* Bottom editorial body matching Jack Lawson spacing */
+.fp-card__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  padding: 18px 10px 8px;
+  gap: 18px;
+}
+
+.fp-card__name {
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--fp-ink);
+  overflow-wrap: break-word;
+}
+
+.fp-card__name--principal {
+  font-size: 1.4rem;
+}
+
+.fp-card__bio {
+  margin-top: 6px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--fp-ink-secondary);
+}
+
+/* Footer bar: quiet icon+meta items on left, tactile pill action on right */
+.fp-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.fp-card__metas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.fp-card__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--fp-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.fp-card__meta-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--fp-ink-muted);
+  flex-shrink: 0;
+}
+
+.fp-card__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Signature soft rounded pill button (like "Follow") */
+.fp-card__pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fp-pill-bg);
+  color: var(--fp-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--fp-ease),
+    color 160ms var(--fp-ease),
+    transform 120ms var(--fp-ease);
+}
+
+.fp-card__pill-btn:hover {
+  background: var(--fp-pill-hover-bg);
+  color: var(--fp-pill-hover-ink);
+}
+
+.fp-card__pill-btn:active {
+  transform: translateY(1px);
+}
+
+.fp-card__pill-btn:focus-visible {
+  outline: 2px solid var(--fp-focus);
+  outline-offset: 2px;
+}
+
+.fp-card__pill-btn--primary {
+  background: var(--fp-accent);
+  color: #faf9f6;
+}
+
+.fp-card__pill-btn--primary:hover {
+  background: var(--fp-accent-green);
+  color: #faf9f6;
+}
+
+/* Expandable inline detail drawer on teacher cards */
+.fp-card__drawer {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--fp-rule);
+  font-size: 0.8125rem;
+  color: var(--fp-ink-secondary);
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-card,
+  .fp-card__pill-btn {
+    transition: none;
+  }
+
+  .fp-card:hover,
+  .fp-card__pill-btn:active {
+    transform: none;
+  }
+}

@@ -1,0 +1,640 @@
+/* Hallmark · theme: hum · genre: playful · component: InstitutionCampusInfo */
+/* Critique: torn cream paper sheets with dual grain+fibre texture, tactile 3D card-stock facility keys (pear active with spring), interactive highlight chips (mint active), dashed tear-off stub, coral-dotted code badge, and card-stock contact rows; Chillax 500/600 throughout */
+@import url("https://api.fontshare.com/v2/css?f[]=chillax@500,600&display=swap");
+
+.hum-campus {
+  --hum-paper: oklch(97% 0.012 95);
+  --hum-paper-2: oklch(94.5% 0.018 95);
+  --hum-paper-3: oklch(91% 0.022 95);
+  --hum-ink: oklch(20% 0.014 255);
+  --hum-ink-2: oklch(29% 0.014 255);
+  --hum-muted: oklch(47% 0.014 255);
+  --hum-rule: oklch(87% 0.016 95);
+  --hum-accent: oklch(87% 0.175 96);
+  --hum-accent-deep: oklch(72% 0.16 92);
+  --hum-accent-ink: oklch(20% 0.014 255);
+  --hum-accent-2: oklch(50% 0.17 250);
+  --hum-accent-3: oklch(70% 0.2 22);
+  --hum-mint: oklch(82% 0.15 152);
+  --hum-mint-deep: oklch(48% 0.12 155);
+  --hum-focus: oklch(50% 0.17 250);
+  --hum-card: oklch(98.8% 0.007 95);
+  --hum-edge: oklch(83% 0.04 88);
+  --hum-fringe: oklch(99.2% 0.006 95);
+  --hum-font: "Chillax", ui-rounded, ui-sans-serif, sans-serif;
+  --hum-radius-sheet: 24px;
+  --hum-radius-stock: 16px;
+  --hum-radius-input: 14px;
+  --hum-radius-chip: 12px;
+  --hum-radius-pill: 999px;
+  --hum-tracking-display: -0.03em;
+  --hum-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --hum-ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  --hum-dur-micro: 160ms;
+  --hum-shadow-paper:
+    drop-shadow(0 0 0.6px oklch(20% 0.014 255 / 0.32)) drop-shadow(1.5px 2.5px 1.5px oklch(20% 0.014 255 / 0.1)) drop-shadow(6px 14px 16px oklch(20% 0.014 255 / 0.13));
+  --hum-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.045'/%3E%3C/svg%3E");
+  --hum-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.03 0.32' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.035'/%3E%3C/svg%3E");
+
+  font-family: var(--hum-font);
+  color: var(--hum-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* Section heading */
+.hum-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+
+.hum-heading {
+  font-family: var(--hum-font);
+  font-weight: 600;
+  letter-spacing: var(--hum-tracking-display);
+  line-height: 1.06;
+  color: var(--hum-ink);
+}
+
+.hum-sub {
+  font-family: var(--hum-font);
+  font-weight: 500;
+  font-size: 0.875rem;
+  color: var(--hum-muted);
+}
+
+/* Torn cream paper sheet container (matches InstitutionMetricsBar)
+   Backdrop is decoupled from foreground content so cross-origin iframes
+   never sit inside a CSS filter/clip-path compositing layer. */
+.hum-sheet-wrap {
+  position: relative;
+  height: 100%;
+}
+
+.hum-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  filter: var(--hum-shadow-paper);
+  transform: translateZ(0);
+}
+
+.hum-sheet-fringe {
+  position: absolute;
+  inset: 0;
+  transform: translate(1px, 2px);
+  background: var(--hum-fringe);
+  border-radius: var(--hum-radius-sheet);
+  clip-path: polygon(0% 1.8%, 5% 0.6%, 11% 1.7%, 18% 0.4%, 25% 1.4%, 33% 0.5%, 41% 1.5%,
+      49% 0.4%, 57% 1.4%, 66% 0.6%, 74% 1.6%, 82% 0.5%, 90% 1.5%, 96% 0.7%, 100% 1.7%,
+      100% 98.3%, 94% 99.4%, 87% 98.4%, 79% 99.5%, 71% 98.4%, 63% 99.4%,
+      55% 98.3%, 46% 99.5%, 38% 98.4%, 29% 99.4%, 21% 98.4%, 13% 99.5%, 6% 98.4%, 0% 99.2%);
+  pointer-events: none;
+}
+
+.hum-sheet-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-paper-2);
+  border-radius: var(--hum-radius-sheet);
+  clip-path: polygon(0% 1.8%, 5% 0.6%, 11% 1.7%, 18% 0.4%, 25% 1.4%, 33% 0.5%, 41% 1.5%,
+      49% 0.4%, 57% 1.4%, 66% 0.6%, 74% 1.6%, 82% 0.5%, 90% 1.5%, 96% 0.7%, 100% 1.7%,
+      100% 98.3%, 94% 99.4%, 87% 98.4%, 79% 99.5%, 71% 98.4%, 63% 99.4%,
+      55% 98.3%, 46% 99.5%, 38% 98.4%, 29% 99.4%, 21% 98.4%, 13% 99.5%, 6% 98.4%, 0% 99.2%);
+}
+
+.hum-sheet-content {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  height: 100%;
+  padding: 20px 16px 24px;
+}
+
+@media (min-width: 640px) {
+  .hum-sheet-content {
+    padding: 22px 22px 26px;
+  }
+}
+
+/* Campus Facilities 3-key grid */
+.hum-fac-keys {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .hum-fac-keys {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+/* Pressable card-stock facility key */
+.hum-fac-key {
+  --edge: 5px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--hum-radius-stock);
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-card);
+  color: var(--hum-ink);
+  font-family: var(--hum-font);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 oklch(99.5% 0.004 95 / 0.9),
+    inset 0 0 0 1px var(--hum-rule),
+    0 var(--edge) 0 0 var(--hum-edge),
+    2px calc(var(--edge) + 4px) 12px -4px oklch(20% 0.014 255 / 0.16);
+  transition:
+    translate var(--hum-dur-micro) var(--hum-ease-snap),
+    box-shadow var(--hum-dur-micro) var(--hum-ease-snap);
+}
+
+.hum-fac-key:hover {
+  --edge: 7px;
+  translate: 0 -2px;
+}
+
+.hum-fac-key:active {
+  --edge: 1px;
+  translate: 0 4px;
+}
+
+.hum-fac-key:focus-visible {
+  outline: 2.5px solid var(--hum-focus);
+  outline-offset: 3px;
+}
+
+/* Active facility key in Pear yellow (spring runs on the primary only) */
+.hum-fac-key--active {
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-accent);
+  color: var(--hum-accent-ink);
+  box-shadow:
+    inset 0 1px 0 oklch(95% 0.08 96 / 0.72),
+    0 var(--edge) 0 0 var(--hum-accent-deep),
+    2px calc(var(--edge) + 5px) 14px -3px oklch(20% 0.014 255 / 0.24);
+  transition:
+    translate 240ms var(--hum-ease-spring),
+    box-shadow 240ms var(--hum-ease-spring);
+}
+
+.hum-fac-key--active:hover {
+  --edge: 7px;
+  translate: 0 -2px;
+}
+
+.hum-fac-key--active:active {
+  --edge: 1px;
+  translate: 0 4px;
+}
+
+.hum-fac-key__icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--hum-paper-2);
+  box-shadow: inset 0 0 0 1px var(--hum-rule);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hum-fac-key--active .hum-fac-key__icon-wrap {
+  background: color-mix(in oklab, var(--hum-card) 72%, var(--hum-accent));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hum-accent-deep) 45%, transparent);
+}
+
+.hum-fac-key__tag {
+  font-family: var(--hum-font);
+  font-weight: 500;
+  font-size: 0.75rem;
+  color: var(--hum-muted);
+  white-space: nowrap;
+}
+
+.hum-fac-key--active .hum-fac-key__tag {
+  color: var(--hum-ink-2);
+}
+
+/* Cream card-stock detail sheet with dashed tear-off stub */
+.hum-fac-detail {
+  margin-top: 18px;
+  border-radius: var(--hum-radius-stock);
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-card);
+  box-shadow:
+    inset 0 1px 0 oklch(99.5% 0.004 95 / 0.9),
+    inset 0 0 0 1px var(--hum-rule),
+    0 5px 0 0 var(--hum-edge),
+    2px 9px 14px -4px oklch(20% 0.014 255 / 0.14);
+  display: grid;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .hum-fac-detail {
+    grid-template-columns: 1fr 240px;
+  }
+}
+
+.hum-fac-detail__main {
+  padding: 20px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hum-fac-detail__stub {
+  padding: 18px 20px;
+  border-top: 1.5px dashed var(--hum-rule);
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-paper);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+@media (min-width: 768px) {
+  .hum-fac-detail__stub {
+    border-top: 0;
+    border-left: 1.5px dashed var(--hum-rule);
+  }
+}
+
+/* Interactive highlight chips inside facility details */
+.hum-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hum-chip {
+  --edge: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: var(--hum-radius-chip);
+  background: var(--hum-grain), var(--hum-paper);
+  color: var(--hum-ink-2);
+  font-family: var(--hum-font);
+  font-weight: 500;
+  font-size: 0.78rem;
+  cursor: pointer;
+  box-shadow:
+    inset 0 0 0 1px var(--hum-rule),
+    0 var(--edge) 0 0 var(--hum-edge);
+  transition:
+    translate var(--hum-dur-micro) var(--hum-ease-snap),
+    background-color var(--hum-dur-micro) var(--hum-ease-snap),
+    box-shadow var(--hum-dur-micro) var(--hum-ease-snap);
+}
+
+.hum-chip:hover {
+  translate: 0 -1px;
+  --edge: 3px;
+}
+
+.hum-chip:active {
+  translate: 0 2px;
+  --edge: 0px;
+}
+
+.hum-chip:focus-visible {
+  outline: 2.5px solid var(--hum-focus);
+  outline-offset: 2px;
+}
+
+.hum-chip--active {
+  background: var(--hum-grain), var(--hum-mint);
+  color: var(--hum-ink);
+  font-weight: 600;
+  box-shadow:
+    inset 0 0 0 1px var(--hum-mint-deep),
+    0 var(--edge) 0 0 var(--hum-mint-deep);
+}
+
+.hum-chip-note {
+  padding: 10px 14px;
+  border-radius: var(--hum-radius-chip);
+  background: var(--hum-paper);
+  box-shadow: inset 0 0 0 1px var(--hum-rule);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--hum-ink-2);
+}
+
+/* Pear highlighter band */
+.hum-mark {
+  background: color-mix(in oklab, var(--hum-accent) 55%, transparent);
+  color: var(--hum-ink);
+  padding: 1px 6px;
+  border-radius: 6px;
+  box-decoration-break: clone;
+  font-weight: 600;
+}
+
+/* Coral-dotted code badge */
+.hum-code-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: var(--hum-radius-pill);
+  background: var(--hum-card);
+  box-shadow: inset 0 0 0 1px var(--hum-rule);
+  font-family: var(--hum-font);
+  font-weight: 600;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--hum-ink);
+  width: fit-content;
+}
+
+.hum-code-badge__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--hum-radius-pill);
+  background: var(--hum-accent-3);
+  flex-shrink: 0;
+}
+
+/* Blue action text link */
+.hum-next-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--hum-accent-2);
+  font-family: var(--hum-font);
+  font-weight: 600;
+  font-size: 0.84rem;
+  cursor: pointer;
+  width: fit-content;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.hum-next-btn:hover {
+  color: var(--hum-ink);
+}
+
+.hum-next-btn:focus-visible {
+  outline: 2.5px solid var(--hum-focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Lower 7fr / 5fr grid (Principal card left, Hum Contact sheet right) */
+.hum-lower-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: stretch;
+}
+
+@media (min-width: 1024px) {
+  .hum-lower-grid {
+    grid-template-columns: 7fr 5fr;
+  }
+}
+
+.hum-contact-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  height: 100%;
+}
+
+/* Compact card-stock contact row */
+.hum-contact-tile {
+  --edge: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: var(--hum-radius-input);
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-card);
+  box-shadow:
+    inset 0 1px 0 oklch(99.5% 0.004 95 / 0.9),
+    inset 0 0 0 1px var(--hum-rule),
+    0 var(--edge) 0 0 var(--hum-edge),
+    1px calc(var(--edge) + 3px) 9px -4px oklch(20% 0.014 255 / 0.14);
+  transition:
+    translate var(--hum-dur-micro) var(--hum-ease-snap),
+    box-shadow var(--hum-dur-micro) var(--hum-ease-snap);
+}
+
+.hum-contact-tile:hover {
+  --edge: 4px;
+  translate: 0 -1px;
+}
+
+.hum-contact-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--hum-paper-2);
+  box-shadow: inset 0 0 0 1px var(--hum-rule);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hum-contact-link {
+  color: var(--hum-accent-2);
+  font-weight: 500;
+  font-size: 0.86rem;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.hum-contact-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.hum-contact-link:focus-visible {
+  outline: 2.5px solid var(--hum-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Pressable card-stock copy pill */
+.hum-copy-pill {
+  --edge: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--hum-grain), var(--hum-paper);
+  color: var(--hum-ink-2);
+  font-family: var(--hum-font);
+  font-weight: 600;
+  font-size: 0.72rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow:
+    inset 0 0 0 1px var(--hum-rule),
+    0 var(--edge) 0 0 var(--hum-edge);
+  transition:
+    translate var(--hum-dur-micro) var(--hum-ease-snap),
+    background-color var(--hum-dur-micro) var(--hum-ease-snap),
+    box-shadow var(--hum-dur-micro) var(--hum-ease-snap);
+}
+
+.hum-copy-pill:hover {
+  translate: 0 -1px;
+  --edge: 3px;
+}
+
+.hum-copy-pill:active {
+  translate: 0 2px;
+  --edge: 0px;
+}
+
+.hum-copy-pill:focus-visible {
+  outline: 2.5px solid var(--hum-focus);
+  outline-offset: 2px;
+}
+
+.hum-copy-pill--done {
+  background: var(--hum-grain), var(--hum-mint);
+  color: var(--hum-mint-deep);
+  box-shadow:
+    inset 0 0 0 1px var(--hum-mint-deep),
+    0 var(--edge) 0 0 var(--hum-mint-deep);
+}
+
+/* Direct card-stock styled map iframe (no nested overflow/padding wrapper) */
+.hum-map-iframe {
+  width: 100%;
+  border: 1px solid var(--hum-rule);
+  border-radius: var(--hum-radius-input);
+  display: block;
+  background: var(--hum-paper);
+  box-shadow:
+    0 4px 0 0 var(--hum-edge),
+    2px 8px 12px -4px oklch(20% 0.014 255 / 0.14);
+}
+
+/* Card-stock 46px buttons */
+.hum-btn {
+  --edge: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--hum-radius-input);
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-card);
+  color: var(--hum-ink);
+  font-family: var(--hum-font);
+  font-weight: 600;
+  font-size: 0.84rem;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 oklch(99.5% 0.004 95 / 0.9),
+    inset 0 0 0 1px var(--hum-rule),
+    0 var(--edge) 0 0 var(--hum-edge),
+    1px calc(var(--edge) + 3px) 10px -4px oklch(20% 0.014 255 / 0.16);
+  transition:
+    translate var(--hum-dur-micro) var(--hum-ease-snap),
+    box-shadow var(--hum-dur-micro) var(--hum-ease-snap);
+}
+
+.hum-btn:hover {
+  --edge: 6px;
+  translate: 0 -2px;
+}
+
+.hum-btn:active {
+  --edge: 1px;
+  translate: 0 3px;
+}
+
+.hum-btn:focus-visible {
+  outline: 2.5px solid var(--hum-focus);
+  outline-offset: 3px;
+}
+
+.hum-btn--pear {
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-accent);
+  color: var(--hum-accent-ink);
+  box-shadow:
+    inset 0 1px 0 oklch(95% 0.08 96 / 0.72),
+    0 var(--edge) 0 0 var(--hum-accent-deep),
+    2px calc(var(--edge) + 4px) 12px -3px oklch(20% 0.014 255 / 0.24);
+  transition:
+    translate 240ms var(--hum-ease-spring),
+    box-shadow 240ms var(--hum-ease-spring);
+}
+
+.hum-btn--pear:hover {
+  --edge: 6px;
+  translate: 0 -2px;
+}
+
+.hum-btn--pear:active {
+  --edge: 1px;
+  translate: 0 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .hum-fac-key,
+  .hum-fac-key--active,
+  .hum-chip,
+  .hum-contact-tile,
+  .hum-copy-pill,
+  .hum-btn,
+  .hum-btn--pear {
+    transition: none;
+  }
+
+  .hum-fac-key:hover,
+  .hum-fac-key:active,
+  .hum-fac-key--active:hover,
+  .hum-fac-key--active:active,
+  .hum-chip:hover,
+  .hum-chip:active,
+  .hum-contact-tile:hover,
+  .hum-copy-pill:hover,
+  .hum-copy-pill:active,
+  .hum-btn:hover,
+  .hum-btn:active,
+  .hum-btn--pear:hover,
+  .hum-btn--pear:active {
+    translate: 0 0;
+  }
+}

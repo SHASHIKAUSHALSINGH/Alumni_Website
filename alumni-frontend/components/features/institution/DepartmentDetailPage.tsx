@@ -10,6 +10,9 @@ import {
   type DepartmentSlug,
   type InstitutionSlug,
 } from "./institutionRouting";
+import FacultyProfileCard, {
+  type FacultyProfileMeta,
+} from "./FacultyProfileCard";
 import {
   Compass,
   Cpu,
@@ -64,6 +67,18 @@ function formatSafeUrl(url?: string): string {
   } catch {
     return "";
   }
+}
+
+function getInitials(name?: string): string {
+  if (!name) return "F";
+  const cleaned = name
+    .replace(/^(mr\.?|mrs\.?|ms\.?|dr\.?|prof\.?|shri)\s+/i, "")
+    .replace(/\([^)]*\)/g, "")
+    .trim();
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "F";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export default function DepartmentDetailPage({
@@ -423,30 +438,51 @@ export default function DepartmentDetailPage({
                   </div>
 
                   {hasConfirmedHod && department.headOfDepartment ? (
-                    <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-4">
-                      <div className="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700 font-bold text-xl shrink-0">
-                        {department.headOfDepartment.name!.charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <h2 className="text-xl font-bold text-slate-900">
-                          {department.headOfDepartment.name}
-                        </h2>
-                        <p className="text-sm font-semibold text-blue-600">
-                          {department.headOfDepartment.designation || "HOD"}
-                        </p>
-                        <div className="flex flex-wrap gap-2 mt-2 text-xs">
-                          {department.headOfDepartment.qualification && (
-                            <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 font-medium">
-                              {department.headOfDepartment.qualification}
-                            </span>
-                          )}
-                          {department.headOfDepartment.specialization && (
-                            <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-medium">
-                              {department.headOfDepartment.specialization}
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                    <div className="max-w-md mt-4">
+                      {(() => {
+                        const hod = department.headOfDepartment;
+                        const hodMetas: FacultyProfileMeta[] = [];
+                        if (hod.qualification) {
+                          hodMetas.push({
+                            icon: "qualification",
+                            label: hod.qualification,
+                          });
+                        }
+                        hodMetas.push({
+                          icon: "department",
+                          label: hod.experience || department.name,
+                        });
+                        const extraParts = [
+                          `${hod.designation || "Head of Department"} · ${department.name}`,
+                          instShortName,
+                          hod.qualification,
+                          hod.specialization,
+                        ].filter(Boolean);
+
+                        return (
+                          <FacultyProfileCard
+                            variant="principal"
+                            name={hod.name || "Head of Department"}
+                            roleLabel={hod.designation || "Head of Department"}
+                            isHighlightedRole
+                            bio={
+                              hod.bio ||
+                              (hod.specialization
+                                ? `Specializing in ${hod.specialization} at ${instShortName}.`
+                                : `Leading ${department.name} at ${instShortName}.`)
+                            }
+                            photoUrl={formatSafeUrl(hod.photo)}
+                            initials={getInitials(hod.name)}
+                            campusTag={instShortName}
+                            metas={hodMetas}
+                            extraDetails={
+                              extraParts.length > 0
+                                ? extraParts.join(" — ")
+                                : undefined
+                            }
+                          />
+                        );
+                      })()}
                     </div>
                   ) : (
                     <div className="mt-2 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-600">
@@ -497,41 +533,46 @@ export default function DepartmentDetailPage({
                       </a>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {facultyList.map((member, idx) => (
-                        <div
-                          key={member._id || `${member.name}-${idx}`}
-                          className="rounded-2xl bg-slate-50 border border-slate-200 p-5 flex items-start gap-3.5"
-                        >
-                          <div className="w-11 h-11 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-base shrink-0">
-                            {member.name.charAt(0).toUpperCase()}
-                          </div>
-                          <div className="min-w-0">
-                            <span
-                              className={`inline-block text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full mb-1 ${
-                                member.isHod
-                                  ? "bg-blue-600 text-white"
-                                  : "bg-white text-slate-600 border border-slate-200"
-                              }`}
-                            >
-                              {member.designation || "Faculty"}
-                            </span>
-                            <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                              {member.name}
-                            </h3>
-                            {member.qualification && (
-                              <p className="text-xs text-slate-600 mt-0.5">
-                                {member.qualification}
-                              </p>
-                            )}
-                            {member.specialization && (
-                              <p className="text-xs text-slate-500 mt-0.5">
-                                {member.specialization}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      ))}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {facultyList.map((member, idx) => {
+                        const memberMetas: FacultyProfileMeta[] = [];
+                        if (member.qualification) {
+                          memberMetas.push({
+                            icon: "qualification",
+                            label: member.qualification,
+                          });
+                        }
+                        memberMetas.push({
+                          icon: member.isHod ? "award" : "department",
+                          label: member.isHod
+                            ? "HOD"
+                            : department.shortName || "BTEUP",
+                        });
+                        const extraParts = [
+                          `${member.designation || "Faculty"} · ${department.name} (${instShortName})`,
+                          member.qualification,
+                          member.specialization,
+                        ].filter(Boolean);
+
+                        return (
+                          <FacultyProfileCard
+                            key={member._id || `${member.name}-${idx}`}
+                            variant="faculty"
+                            name={member.name}
+                            roleLabel={member.designation || "Faculty"}
+                            isHighlightedRole={Boolean(member.isHod)}
+                            bio={
+                              member.specialization ||
+                              `${member.designation || "Faculty"} in ${department.name} at ${instShortName}.`
+                            }
+                            initials={getInitials(member.name)}
+                            campusTag={instShortName}
+                            metas={memberMetas}
+                            extraDetails={extraParts.join(" — ")}
+                            index={idx}
+                          />
+                        );
+                      })}
                     </div>
                   )}
                 </div>
