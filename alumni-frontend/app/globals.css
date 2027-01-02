@@ -206,6 +206,47 @@ html {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  .animate-employer-marquee {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+@keyframes employer-marquee {
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.employer-marquee-mask {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 12%,
+    black 88%,
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 12%,
+    black 88%,
+    transparent
+  );
+}
+
+.animate-employer-marquee {
+  animation: employer-marquee 28s linear infinite;
+  will-change: transform;
+}
+
+.employer-marquee-container:hover .animate-employer-marquee {
+  animation-play-state: paused;
 }
 
 /* Custom utilities for gradient backgrounds */

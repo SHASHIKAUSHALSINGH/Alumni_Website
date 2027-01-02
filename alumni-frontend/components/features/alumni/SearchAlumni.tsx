@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { ApiError, alumniApi } from "@/lib/api";
 import AlumniCard from "@/components/common/AlumniCard";
+import MeadowHero from "@/components/features/alumni/MeadowHero";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,10 +46,20 @@ const SECTOR_LABELS: Record<string, string> = {
   OTHER: "Other",
 };
 
+const CYCLING_SEARCH_PLACEHOLDERS = [
+  'Try searching "Civil Engineering"...',
+  'Try searching "Batch of 2020"...',
+  'Try searching "Coal India Limited"...',
+  'Try searching "Drone Technology"...',
+  "Search by name, batch, role, company, or city...",
+] as const;
+
 export default function SearchAlumni() {
   const { params, updateParams, clearAll } = useDirectoryParams();
 
   const [inputQuery, setInputQuery] = useState(params.q);
+  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [alumni, setAlumni] = useState<Alumni[]>([]);
   const [pagination, setPagination] = useState<Pagination>({
     total: 0,
@@ -412,63 +423,21 @@ export default function SearchAlumni() {
     </div>
   );
 
+  // Cycle search placeholders every 3 seconds when empty & unfocused
+  useEffect(() => {
+    if (inputQuery.length > 0 || isSearchFocused) return;
+    const id = window.setInterval(() => {
+      setPlaceholderIndex(
+        (prev) => (prev + 1) % CYCLING_SEARCH_PLACEHOLDERS.length
+      );
+    }, 3000);
+    return () => window.clearInterval(id);
+  }, [inputQuery, isSearchFocused]);
+
   return (
     <div className="min-h-screen bg-[#EBE7E2] text-slate-900 flex flex-col">
-      {/* Compact Institutional Directory Header */}
-      <section className="bg-[#F4F1EC] border-b border-stone-300/70">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
-                Alumni Directory
-              </h1>
-              <p className="mt-1 text-sm text-slate-600">
-                Search verified graduates from Savitri Bai Phule GP and GP
-                Bhilihili by name, batch, branch, role, company, or city.
-              </p>
-            </div>
-          </div>
-
-          {/* Unified Search Input */}
-          <div className="mt-5 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <Input
-              ref={searchInputRef}
-              type="text"
-              aria-label="Search alumni"
-              placeholder="Search by name, batch, role, company, department, or city..."
-              value={inputQuery}
-              onChange={(e) => setInputQuery(e.target.value)}
-              className="w-full h-11 pl-10 pr-20 rounded-lg bg-white border-slate-300 text-sm text-slate-950 placeholder:text-slate-400 shadow-none focus-visible:ring-2 focus-visible:ring-blue-700/20 focus-visible:border-blue-700"
-            />
-            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-              {isLoading && (
-                <Loader2
-                  className="w-4 h-4 text-blue-700 animate-spin"
-                  aria-hidden="true"
-                />
-              )}
-              {inputQuery.length > 0 && (
-                <button
-                  type="button"
-                  aria-label="Clear search input"
-                  onClick={() => {
-                    setInputQuery("");
-                    updateParams({ q: "" }, { resetPage: true });
-                    searchInputRef.current?.focus();
-                  }}
-                  className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-              <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[11px] font-mono text-slate-400 bg-slate-50 border border-slate-200 rounded">
-                /
-              </kbd>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Compact Interactive Wildflower Meadow Hero */}
+      <MeadowHero />
 
       {/* Main Directory Workspace */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -503,6 +472,52 @@ export default function SearchAlumni() {
 
           {/* Results Column */}
           <section className="flex-1 min-w-0 w-full">
+            {/* Sticky Unified Search Toolbar (Law of Proximity: lives with Filters, Sort & Results) */}
+            <div className="sticky top-20 z-20 bg-[#EBE7E2]/90 backdrop-blur-md py-3 -mx-1 px-1 mb-3">
+              <div className="relative">
+                <Search
+                  aria-hidden="true"
+                  className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                />
+                <Input
+                  ref={searchInputRef}
+                  type="text"
+                  aria-label="Search alumni"
+                  placeholder={CYCLING_SEARCH_PLACEHOLDERS[placeholderIndex]}
+                  value={inputQuery}
+                  onChange={(e) => setInputQuery(e.target.value)}
+                  onFocus={() => setIsSearchFocused(true)}
+                  onBlur={() => setIsSearchFocused(false)}
+                  className="w-full h-12 pl-10 pr-20 rounded-xl bg-white border border-neutral-200 text-sm text-slate-950 placeholder:text-neutral-400 shadow-sm focus-visible:border-neutral-400 focus-visible:ring-2 focus-visible:ring-neutral-200"
+                />
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                  {isLoading && (
+                    <Loader2
+                      className="w-4 h-4 text-blue-700 animate-spin"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {inputQuery.length > 0 && (
+                    <button
+                      type="button"
+                      aria-label="Clear search input"
+                      onClick={() => {
+                        setInputQuery("");
+                        updateParams({ q: "" }, { resetPage: true });
+                        searchInputRef.current?.focus();
+                      }}
+                      className="p-1 rounded-md text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <kbd className="hidden sm:inline-flex items-center justify-center w-6 h-6 text-[11px] font-mono text-neutral-500 bg-neutral-100 border border-neutral-200 rounded-md pointer-events-none">
+                    /
+                  </kbd>
+                </div>
+              </div>
+            </div>
+
             {/* Single Matching-Results Count & Sort Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-2.5">
