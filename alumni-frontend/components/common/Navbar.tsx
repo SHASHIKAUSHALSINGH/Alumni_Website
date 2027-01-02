@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -43,6 +43,7 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [activeSectionLabel, setActiveSectionLabel] = useState<string>("");
+  const headerRef = useRef<HTMLElement>(null);
   const pathname = usePathname();
   const prefersReducedMotion = useReducedMotion();
 
@@ -107,8 +108,20 @@ export default function Navbar() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMobileMenuOpen(false);
     };
+    const onPointerDown = (e: PointerEvent) => {
+      if (
+        headerRef.current &&
+        !headerRef.current.contains(e.target as Node)
+      ) {
+        setMobileMenuOpen(false);
+      }
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, [mobileMenuOpen]);
 
   const isActive = (path: string) => {
@@ -117,7 +130,10 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full pt-2.5 px-3 sm:px-6 bg-transparent pointer-events-none">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-50 w-full pt-2.5 px-3 sm:px-6 bg-transparent pointer-events-none"
+    >
       <div className="relative mx-auto max-w-6xl rounded-full bg-white/80 backdrop-blur-xl border border-black/[0.08] shadow-sm px-4 sm:px-5 h-14 pointer-events-auto overflow-hidden flex items-center justify-between gap-4">
         {/* Brand + Scroll-Spy Section Pill */}
         <div className="flex items-center gap-3 shrink-0">
@@ -230,15 +246,28 @@ export default function Navbar() {
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
+            key="mobile-nav-backdrop"
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={() => setMobileMenuOpen(false)}
+            className="lg:hidden fixed inset-0 -z-10 pointer-events-auto bg-black/15"
+          />
+        )}
+        {mobileMenuOpen && (
+          <motion.div
+            key="mobile-nav-panel"
             role="dialog"
-            aria-modal="true"
-            aria-label="Mobile Navigation"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
-            transition={{ duration: 0.18 }}
-            className="lg:hidden pointer-events-auto mx-auto mt-2 max-w-6xl rounded-2xl border border-black/[0.08] shadow-xl bg-white/95 backdrop-blur-xl px-4 py-3"
-          >
+              aria-modal="true"
+              aria-label="Mobile Navigation"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.18 }}
+              className="lg:hidden relative pointer-events-auto mx-auto mt-2 max-w-6xl rounded-2xl border border-black/[0.08] shadow-xl bg-white/95 backdrop-blur-xl px-4 py-3"
+            >
             <div className="flex flex-col gap-1">
               {NAV_ITEMS.map((item) => {
                 const active = isActive(item.path);

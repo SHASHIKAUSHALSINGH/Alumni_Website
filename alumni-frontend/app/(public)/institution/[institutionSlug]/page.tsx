@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import InstitutionPage from '@/components/features/institution/InstitutionPage';
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const meta = INSTITUTION_DISPLAY_META[institutionSlug];
   return {
     title: `${meta.name} | Campus Profile & Departments | Alumni Network`,
-    description: `Explore ${meta.name}: academic departments, administration, facilities, milestones, and alumni directory.`,
+    description: `Explore ${meta.name}: academic departments, administration, facilities, and alumni directory.`,
   };
 }
 
@@ -28,5 +29,15 @@ export default async function InstitutionSlugPage({ params }: PageProps) {
     notFound();
   }
 
-  return <InstitutionPage initialInstitutionSlug={institutionSlug} />;
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#EBE7E2] py-24 px-4 text-center text-sm text-slate-600">
+          Loading campus profile...
+        </div>
+      }
+    >
+      <InstitutionPage initialInstitutionSlug={institutionSlug} />
+    </Suspense>
+  );
 }

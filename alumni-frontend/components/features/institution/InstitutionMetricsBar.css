@@ -1,0 +1,285 @@
+/* Hallmark · theme: hum · genre: playful · component: InstitutionMetricsBar */
+/* Critique: cut-paper card-stock metrics on a torn cream sheet with one pear primary, blue focus/links, coral founding tick, and mint growth; Chillax 500/600 throughout */
+@import url("https://api.fontshare.com/v2/css?f[]=chillax@500,600&display=swap");
+
+.hum-metrics {
+  --hum-paper: oklch(97% 0.012 95);
+  --hum-paper-2: oklch(94.5% 0.018 95);
+  --hum-paper-3: oklch(91% 0.022 95);
+  --hum-ink: oklch(20% 0.014 255);
+  --hum-ink-2: oklch(29% 0.014 255);
+  --hum-muted: oklch(47% 0.014 255);
+  --hum-rule: oklch(87% 0.016 95);
+  --hum-accent: oklch(87% 0.175 96);
+  --hum-accent-deep: oklch(72% 0.16 92);
+  --hum-accent-ink: oklch(20% 0.014 255);
+  --hum-accent-2: oklch(50% 0.17 250);
+  --hum-accent-3: oklch(70% 0.2 22);
+  --hum-mint: oklch(82% 0.15 152);
+  --hum-mint-deep: oklch(48% 0.12 155);
+  --hum-focus: oklch(50% 0.17 250);
+  --hum-card: oklch(98.8% 0.007 95);
+  --hum-edge: oklch(83% 0.04 88);
+  --hum-fringe: oklch(99.2% 0.006 95);
+  --hum-font: "Chillax", ui-rounded, ui-sans-serif, sans-serif;
+  --hum-radius-sheet: 24px;
+  --hum-radius-stock: 16px;
+  --hum-tracking-display: -0.03em;
+  --hum-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --hum-ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  --hum-dur-micro: 160ms;
+  --hum-shadow-paper:
+    drop-shadow(0 0 0.6px oklch(20% 0.014 255 / 0.32))
+    drop-shadow(1.5px 2.5px 1.5px oklch(20% 0.014 255 / 0.1))
+    drop-shadow(6px 14px 16px oklch(20% 0.014 255 / 0.13));
+  --hum-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.045'/%3E%3C/svg%3E");
+  --hum-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.03 0.32' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.035'/%3E%3C/svg%3E");
+
+  position: relative;
+  font-family: var(--hum-font);
+  color: var(--hum-ink);
+  filter: var(--hum-shadow-paper);
+}
+
+/* Pale fibre fringe standing a pixel proud beneath the torn sheet */
+.hum-metrics__fringe {
+  position: absolute;
+  inset: 0;
+  transform: translate(1px, 2px);
+  background: var(--hum-fringe);
+  border-radius: var(--hum-radius-sheet);
+  clip-path: polygon(
+    0% 2%, 5% 0.6%, 11% 1.8%, 18% 0.4%, 25% 1.5%, 33% 0.5%, 41% 1.6%,
+    49% 0.4%, 57% 1.5%, 66% 0.6%, 74% 1.7%, 82% 0.5%, 90% 1.6%, 96% 0.7%, 100% 1.8%,
+    100% 98.2%, 94% 99.4%, 87% 98.3%, 79% 99.5%, 71% 98.4%, 63% 99.4%,
+    55% 98.2%, 46% 99.5%, 38% 98.4%, 29% 99.4%, 21% 98.3%, 13% 99.5%, 6% 98.4%, 0% 99.2%
+  );
+  pointer-events: none;
+}
+
+/* Torn cream paper mat */
+.hum-metrics__sheet {
+  position: relative;
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-paper-2);
+  border-radius: var(--hum-radius-sheet);
+  clip-path: polygon(
+    0% 2%, 5% 0.6%, 11% 1.8%, 18% 0.4%, 25% 1.5%, 33% 0.5%, 41% 1.6%,
+    49% 0.4%, 57% 1.5%, 66% 0.6%, 74% 1.7%, 82% 0.5%, 90% 1.6%, 96% 0.7%, 100% 1.8%,
+    100% 98.2%, 94% 99.4%, 87% 98.3%, 79% 99.5%, 71% 98.4%, 63% 99.4%,
+    55% 98.2%, 46% 99.5%, 38% 98.4%, 29% 99.4%, 21% 98.3%, 13% 99.5%, 6% 98.4%, 0% 99.2%
+  );
+  padding: 20px 16px 24px;
+}
+
+@media (min-width: 640px) {
+  .hum-metrics__sheet {
+    padding: 22px 22px 26px;
+  }
+}
+
+.hum-metrics__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (min-width: 1024px) {
+  .hum-metrics__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+/* Tactile card-stock tile */
+.hum-stock {
+  --edge: 5px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 152px;
+  padding: 18px 18px 16px;
+  border: 0;
+  border-radius: var(--hum-radius-stock);
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-card);
+  color: var(--hum-ink);
+  text-align: left;
+  box-shadow:
+    inset 0 1px 0 oklch(99.5% 0.004 95 / 0.9),
+    inset 0 0 0 1px var(--hum-rule),
+    0 var(--edge) 0 0 var(--hum-edge),
+    2px calc(var(--edge) + 4px) 12px -4px oklch(20% 0.014 255 / 0.16);
+  transition:
+    translate var(--hum-dur-micro) var(--hum-ease-snap),
+    box-shadow var(--hum-dur-micro) var(--hum-ease-snap);
+}
+
+.hum-stock--interactive {
+  cursor: pointer;
+}
+
+.hum-stock--interactive:hover {
+  --edge: 7px;
+  translate: 0 -2px;
+}
+
+.hum-stock--interactive:active {
+  --edge: 1px;
+  translate: 0 4px;
+}
+
+.hum-stock--interactive:focus-visible {
+  outline: 2.5px solid var(--hum-focus);
+  outline-offset: 3px;
+}
+
+/* Pear primary card-stock tile (spring runs on the primary only) */
+.hum-stock--pear {
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-accent);
+  color: var(--hum-accent-ink);
+  box-shadow:
+    inset 0 1px 0 oklch(95% 0.08 96 / 0.7),
+    0 var(--edge) 0 0 var(--hum-accent-deep),
+    2px calc(var(--edge) + 5px) 14px -3px oklch(20% 0.014 255 / 0.24);
+  transition:
+    translate 240ms var(--hum-ease-spring),
+    box-shadow 240ms var(--hum-ease-spring);
+}
+
+.hum-stock--pear:hover {
+  --edge: 7px;
+  translate: 0 -2px;
+}
+
+.hum-stock--pear:active {
+  --edge: 1px;
+  translate: 0 4px;
+}
+
+/* Typography roles */
+.hum-stock__value {
+  font-family: var(--hum-font);
+  font-weight: 600;
+  font-size: clamp(2rem, 3vw, 2.55rem);
+  line-height: 1.03;
+  letter-spacing: var(--hum-tracking-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--hum-ink);
+}
+
+.hum-stock__label {
+  font-family: var(--hum-font);
+  font-weight: 500;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  color: var(--hum-ink-2);
+  margin-top: 8px;
+}
+
+.hum-stock__caption {
+  font-family: var(--hum-font);
+  font-weight: 500;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--hum-muted);
+  margin-top: 4px;
+}
+
+.hum-stock--pear .hum-stock__caption {
+  color: var(--hum-ink-2);
+}
+
+/* Pear highlighter band for emphasis in captions */
+.hum-mark {
+  background: color-mix(in oklab, var(--hum-accent) 55%, transparent);
+  color: var(--hum-ink);
+  padding: 0 4px;
+  border-radius: 5px;
+  box-decoration-break: clone;
+}
+
+/* Blue action cue for interactive cards */
+.hum-stock__link-cue {
+  display: inline-block;
+  font-family: var(--hum-font);
+  font-weight: 600;
+  font-size: 0.75rem;
+  color: var(--hum-accent-2);
+  margin-top: 10px;
+}
+
+.hum-stock--pear .hum-stock__link-cue {
+  color: var(--hum-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+/* Micro-diagram containers */
+.hum-stock__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.hum-diagram {
+  width: 92px;
+  height: 20px;
+  overflow: visible;
+  display: block;
+}
+
+.hum-diagram__rule {
+  stroke: var(--hum-rule);
+}
+
+.hum-diagram__ink {
+  stroke: var(--hum-ink);
+  fill: var(--hum-ink);
+}
+
+.hum-diagram__coral {
+  stroke: var(--hum-accent-3);
+  fill: var(--hum-accent-3);
+}
+
+.hum-diagram__mint {
+  stroke: var(--hum-mint-deep);
+  fill: var(--hum-mint);
+}
+
+.hum-diagram__mint-solid {
+  fill: var(--hum-mint-deep);
+}
+
+.hum-diagram__paper {
+  fill: var(--hum-card);
+}
+
+.hum-diagram__pear-track {
+  fill: oklch(20% 0.014 255 / 0.14);
+}
+
+.hum-diagram__pear-fill {
+  fill: var(--hum-ink);
+}
+
+.hum-diagram__pear-lat {
+  fill: var(--hum-paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hum-stock,
+  .hum-stock--pear {
+    transition: none;
+  }
+
+  .hum-stock--interactive:hover,
+  .hum-stock--interactive:active,
+  .hum-stock--pear:hover,
+  .hum-stock--pear:active {
+    translate: 0 0;
+  }
+}

@@ -1,0 +1,258 @@
+/* Hallmark · theme: dusk · dusk: fog/periwinkle-apricot/glass · component: InstitutionDepartmentCard */
+/* Critique: smoked-glass slate department cards with a lit top edge, Wix Madefor Display 500 + Text 400/500, tabular figures, ruled inner ledger strip, and periwinkle/apricot signals only */
+@import url("https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@400;500;600&family=Wix+Madefor+Text:wght@400;500;600&display=swap");
+
+.dusk-dept-card {
+  --dusk-paper: oklch(17.5% 0.014 268);
+  --dusk-paper-2: oklch(21% 0.016 268);
+  --dusk-paper-3: oklch(25% 0.017 268);
+  --dusk-ink: oklch(96% 0.006 75);
+  --dusk-ink-2: oklch(85% 0.010 262);
+  --dusk-muted: oklch(70% 0.016 262);
+  --dusk-rule: oklch(100% 0 0 / 0.08);
+  --dusk-light: oklch(100% 0 0);
+  --dusk-accent: oklch(77% 0.10 274);
+  --dusk-accent-ink: oklch(19% 0.035 274);
+  --dusk-accent-hi: oklch(84% 0.085 274);
+  --dusk-accent-2: oklch(83% 0.095 62);
+  --dusk-focus: oklch(80% 0.10 274);
+  --dusk-glass-hi:
+    inset 0 1px 0 oklch(100% 0 0 / 0.12),
+    inset 0 0 0 1px oklch(100% 0 0 / 0.07);
+  --dusk-glass-hi-hover:
+    inset 0 1px 0 oklch(84% 0.085 274 / 0.42),
+    inset 0 0 0 1px oklch(84% 0.085 274 / 0.22);
+  --dusk-shadow:
+    0 20px 44px -24px oklch(8% 0.02 268 / 0.62);
+  --dusk-shadow-hover:
+    0 28px 56px -22px oklch(8% 0.02 268 / 0.78);
+  --dusk-font-display: "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
+  --dusk-font-body: "Wix Madefor Text", ui-sans-serif, system-ui, sans-serif;
+  --dusk-radius-card: 18px;
+  --dusk-radius-inner: 10px;
+  --dusk-radius-pill: 999px;
+  --dusk-tracking-display: -0.022em;
+  --dusk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  height: 100%;
+  padding: 22px 24px 20px;
+  border-radius: var(--dusk-radius-card);
+  background: var(--dusk-paper);
+  color: var(--dusk-ink);
+  font-family: var(--dusk-font-body);
+  text-decoration: none;
+  box-shadow: var(--dusk-glass-hi), var(--dusk-shadow);
+  transition:
+    transform 220ms var(--dusk-ease),
+    background-color 220ms var(--dusk-ease),
+    box-shadow 220ms var(--dusk-ease);
+}
+
+.dusk-dept-card:hover {
+  background: var(--dusk-paper-2);
+  transform: translateY(-2px);
+  box-shadow: var(--dusk-glass-hi-hover), var(--dusk-shadow-hover);
+}
+
+.dusk-dept-card:focus-visible {
+  outline: 2px solid var(--dusk-focus);
+  outline-offset: 3px;
+}
+
+/* Header row: emblem + title on left, tabular seat count on right */
+.dusk-dept-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dusk-dept-card__identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dusk-dept-card__emblem {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--dusk-radius-inner);
+  background: oklch(100% 0 0 / 0.045);
+  box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.09), inset 0 0 0 1px var(--dusk-rule);
+  color: var(--dusk-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 180ms var(--dusk-ease), color 180ms var(--dusk-ease);
+}
+
+.dusk-dept-card:hover .dusk-dept-card__emblem {
+  background: oklch(77% 0.10 274 / 0.14);
+  color: var(--dusk-accent-hi);
+}
+
+.dusk-dept-card__title {
+  font-family: var(--dusk-font-display);
+  font-weight: 500;
+  font-size: 1.125rem;
+  line-height: 1.22;
+  letter-spacing: var(--dusk-tracking-display);
+  color: var(--dusk-ink);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.dusk-dept-card__sub {
+  font-family: var(--dusk-font-body);
+  font-weight: 400;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--dusk-muted);
+  margin-top: 2px;
+}
+
+/* Right-aligned tabular figure with muted unit */
+.dusk-dept-card__seats {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+
+.dusk-dept-card__seats-num {
+  font-family: var(--dusk-font-display);
+  font-weight: 500;
+  font-size: 1.375rem;
+  line-height: 1;
+  letter-spacing: var(--dusk-tracking-display);
+  color: var(--dusk-ink);
+}
+
+.dusk-dept-card__seats-unit {
+  font-family: var(--dusk-font-body);
+  font-weight: 500;
+  font-size: 0.78rem;
+  color: var(--dusk-muted);
+}
+
+/* Ruled inner spec ledger strip */
+.dusk-dept-card__ledger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-radius: var(--dusk-radius-inner);
+  background: oklch(100% 0 0 / 0.04);
+  box-shadow: inset 0 0 0 1px var(--dusk-rule);
+  padding: 10px 14px;
+  gap: 10px 16px;
+}
+
+.dusk-dept-card__spec {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dusk-dept-card__spec-label {
+  color: var(--dusk-muted);
+  font-weight: 400;
+}
+
+.dusk-dept-card__spec-val {
+  color: var(--dusk-ink-2);
+  font-weight: 500;
+}
+
+.dusk-dept-card__divider {
+  width: 1px;
+  height: 12px;
+  background: var(--dusk-rule);
+}
+
+/* Footer row: status signal on left, Dusk periwinkle pill CTA on right */
+.dusk-dept-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--dusk-rule);
+}
+
+.dusk-dept-card__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--dusk-muted);
+}
+
+.dusk-dept-card__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--dusk-radius-pill);
+  background: var(--dusk-accent-2);
+  animation: dusk-breathe 2.8s ease-in-out infinite;
+}
+
+@keyframes dusk-breathe {
+  0%, 100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.dusk-dept-card__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: var(--dusk-radius-pill);
+  background: var(--dusk-accent);
+  color: var(--dusk-accent-ink);
+  font-family: var(--dusk-font-body);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  line-height: 1;
+  box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.35);
+  transition: background-color 180ms var(--dusk-ease), box-shadow 180ms var(--dusk-ease);
+}
+
+.dusk-dept-card:hover .dusk-dept-card__cta {
+  background: var(--dusk-accent-hi);
+  box-shadow:
+    inset 0 1px 0 oklch(100% 0 0 / 0.45),
+    0 0 0 3px oklch(77% 0.10 274 / 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dusk-dept-card,
+  .dusk-dept-card__emblem,
+  .dusk-dept-card__cta {
+    transition: none;
+  }
+
+  .dusk-dept-card:hover {
+    transform: none;
+  }
+
+  .dusk-dept-card__dot {
+    animation: none;
+    opacity: 1;
+  }
+}

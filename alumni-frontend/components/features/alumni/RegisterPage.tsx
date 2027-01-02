@@ -9,6 +9,7 @@ import {
   Building2,
   Camera,
   Check,
+  ChevronDown,
   Clock,
   Compass,
   Loader2,
@@ -72,6 +73,25 @@ const COUNTRY_CODES = [
   { code: "+49", label: "+49 (DE)" },
   { code: "+81", label: "+81 (JP)" },
 ];
+
+const EMPLOYMENT_SECTOR_OPTIONS = [
+  { value: "GOVERNMENT", label: "Government" },
+  { value: "PSU", label: "PSU" },
+  { value: "PRIVATE", label: "Private" },
+  { value: "BUSINESS", label: "Business" },
+  { value: "SELF_EMPLOYED", label: "Self Employed" },
+  { value: "HIGHER_EDUCATION", label: "Higher Education" },
+  { value: "JOB_SEEKING", label: "Job Seeking" },
+  { value: "RETIRED", label: "Retired" },
+  { value: "OTHER", label: "Other" },
+] as const;
+
+type MobileSelectDrawerType =
+  | "countryCode"
+  | "batch"
+  | "department"
+  | "sector"
+  | null;
 
 const STEPS = [
   { number: 1, label: "1. You" },
@@ -278,12 +298,15 @@ export default function RegisterPage({
 
   const [skillInput, setSkillInput] = useState("");
   const [mobilePreviewExpanded, setMobilePreviewExpanded] = useState(false);
+  const [activeMobileDrawer, setActiveMobileDrawer] =
+    useState<MobileSelectDrawerType>(null);
   const [shareToast, setShareToast] = useState(false);
   const [shakeTick, setShakeTick] = useState(0);
 
   const submittingRef = useRef(false);
   const submissionKeyRef = useRef<string>(createSubmissionKey());
   const hasAppliedPreselectRef = useRef(false);
+  const successSectionRef = useRef<HTMLDivElement | null>(null);
 
   const {
     register,
@@ -450,21 +473,55 @@ export default function RegisterPage({
     return () => controller.abort();
   }, [selectedInstitution, getValues, setValue]);
 
-  // Peak-End Celebration Confetti Burst on submission
+  // Peak-End Celebration Confetti Burst + Auto-scroll to Official Card on submission
   useEffect(() => {
-    if (!isSubmitted || prefersReducedMotion) return;
-    try {
-      void confetti({
-        particleCount: 70,
-        spread: 68,
-        origin: { y: 0.6 },
-        colors: ["#D8369C", "#313607", "#EBE7E2"],
-        disableForReducedMotion: true,
-      });
-    } catch {
-      // Canvas may not be available in headless test environments
+    if (!isSubmitted) return;
+
+    const scrollBehavior: ScrollBehavior = prefersReducedMotion
+      ? "auto"
+      : "smooth";
+    const rafId = window.requestAnimationFrame(() => {
+      if (successSectionRef.current) {
+        successSectionRef.current.scrollIntoView({
+          behavior: scrollBehavior,
+          block: "start",
+        });
+      } else {
+        window.scrollTo({ top: 0, behavior: scrollBehavior });
+      }
+    });
+
+    if (!prefersReducedMotion) {
+      try {
+        void confetti({
+          particleCount: 70,
+          spread: 68,
+          origin: { y: 0.6 },
+          colors: ["#D8369C", "#313607", "#EBE7E2"],
+          disableForReducedMotion: true,
+        });
+      } catch {
+        // Canvas may not be available in headless test environments
+      }
     }
+
+    return () => window.cancelAnimationFrame(rafId);
   }, [isSubmitted, prefersReducedMotion]);
+
+  // Lock body scroll & handle Escape when any mobile select drawer is open
+  useEffect(() => {
+    if (!activeMobileDrawer) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveMobileDrawer(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [activeMobileDrawer]);
 
   const handleSelectInstitution = (instId: string) => {
     if (instId !== selectedInstitutionId) {
@@ -818,7 +875,10 @@ export default function RegisterPage({
   // Peak-End Celebration State (Post-Submit)
   if (isSubmitted) {
     return (
-      <div className="min-h-screen bg-[#EBE7E2] py-12 sm:py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+      <div
+        ref={successSectionRef}
+        className="min-h-screen bg-[#EBE7E2] scroll-mt-20 py-12 sm:py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center"
+      >
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
@@ -1271,6 +1331,7 @@ export default function RegisterPage({
                           Mobile No. <span className="text-[#D8369C]">*</span>
                         </label>
                         <div className="flex gap-2">
+                          {/* Desktop native country code select */}
                           <select
                             aria-label="Country Code"
                             {...register("countryCode", {
@@ -1278,7 +1339,7 @@ export default function RegisterPage({
                                 if (getValues("phone")) void trigger("phone");
                               },
                             })}
-                            className="h-11 w-[124px] shrink-0 px-2.5 rounded-xl bg-[#EBE7E2]/35 border border-[#313607]/15 text-sm text-[#313607] outline-none focus:bg-white focus:border-[#313607] focus:ring-4 focus:ring-[#D8369C]/15 transition-all duration-200 cursor-pointer"
+                            className="hidden sm:block h-11 w-[124px] shrink-0 px-2.5 rounded-xl bg-[#EBE7E2]/35 border border-[#313607]/15 text-sm text-[#313607] outline-none focus:bg-white focus:border-[#313607] focus:ring-4 focus:ring-[#D8369C]/15 transition-all duration-200 cursor-pointer"
                           >
                             {COUNTRY_CODES.map((c) => (
                               <option key={c.code} value={c.code}>
@@ -1286,6 +1347,28 @@ export default function RegisterPage({
                               </option>
                             ))}
                           </select>
+
+                          {/* Mobile country code bottom drawer trigger */}
+                          <button
+                            type="button"
+                            aria-label="Select country code"
+                            aria-haspopup="dialog"
+                            aria-expanded={activeMobileDrawer === "countryCode"}
+                            onClick={() => setActiveMobileDrawer("countryCode")}
+                            className="sm:hidden h-11 w-[116px] shrink-0 px-3 rounded-xl bg-[#EBE7E2]/35 border border-[#313607]/15 text-sm font-medium text-[#313607] flex items-center justify-between gap-1 cursor-pointer"
+                          >
+                            <span className="truncate tabular-nums">
+                              {COUNTRY_CODES.find(
+                                (c) => c.code === watched.countryCode
+                              )?.label ||
+                                watched.countryCode ||
+                                "+91 (IN)"}
+                            </span>
+                            <ChevronDown
+                              className="w-4 h-4 text-[#313607]/60 shrink-0"
+                              aria-hidden="true"
+                            />
+                          </button>
                           <input
                             id="reg-phone"
                             type="tel"
@@ -1447,12 +1530,13 @@ export default function RegisterPage({
                             Batch/Year of Graduation{" "}
                             <span className="text-[#D8369C]">*</span>
                           </label>
+                          {/* Desktop native select (also keeps form registration & tests intact) */}
                           <select
                             id="reg-batch"
                             {...register("batch", {
                               required: "Batch is required",
                             })}
-                            className={`${INPUT_BASE_CLASS} cursor-pointer ${
+                            className={`hidden sm:block ${INPUT_BASE_CLASS} cursor-pointer ${
                               errors.batch ? "border-red-500" : ""
                             }`}
                           >
@@ -1463,6 +1547,32 @@ export default function RegisterPage({
                               </option>
                             ))}
                           </select>
+
+                          {/* Mobile trigger button opening Bottom Drawer */}
+                          <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            aria-expanded={activeMobileDrawer === "batch"}
+                            onClick={() => setActiveMobileDrawer("batch")}
+                            className={`sm:hidden flex items-center justify-between text-left ${INPUT_BASE_CLASS} cursor-pointer ${
+                              errors.batch ? "border-red-500" : ""
+                            }`}
+                          >
+                            <span
+                              className={
+                                watched.batch
+                                  ? "text-[#313607] font-medium tabular-nums"
+                                  : "text-[#313607]/45"
+                              }
+                            >
+                              {watched.batch || "Select batch year"}
+                            </span>
+                            <ChevronDown
+                              className="w-4 h-4 text-[#313607]/60 shrink-0"
+                              aria-hidden="true"
+                            />
+                          </button>
+
                           {errors.batch && (
                             <p className="text-xs text-red-600 mt-1 font-medium">
                               {errors.batch.message}
@@ -1481,6 +1591,7 @@ export default function RegisterPage({
                           >
                             Department <span className="text-[#D8369C]">*</span>
                           </label>
+                          {/* Desktop native select */}
                           <select
                             id="reg-department"
                             disabled={
@@ -1489,7 +1600,7 @@ export default function RegisterPage({
                             {...register("departmentId", {
                               required: "Department is required",
                             })}
-                            className={`${INPUT_BASE_CLASS} ${
+                            className={`hidden sm:block ${INPUT_BASE_CLASS} ${
                               !selectedInstitutionId
                                 ? "opacity-60 cursor-not-allowed"
                                 : "cursor-pointer"
@@ -1508,6 +1619,40 @@ export default function RegisterPage({
                               </option>
                             ))}
                           </select>
+
+                          {/* Mobile trigger button opening Department Bottom Drawer */}
+                          <button
+                            type="button"
+                            disabled={
+                              !selectedInstitutionId || isLoadingDepartments
+                            }
+                            aria-haspopup="dialog"
+                            aria-expanded={activeMobileDrawer === "department"}
+                            onClick={() => setActiveMobileDrawer("department")}
+                            className={`sm:hidden flex items-center justify-between text-left ${INPUT_BASE_CLASS} ${
+                              !selectedInstitutionId || isLoadingDepartments
+                                ? "opacity-60 cursor-not-allowed"
+                                : "cursor-pointer"
+                            } ${errors.departmentId ? "border-red-500" : ""}`}
+                          >
+                            <span
+                              className={`truncate ${
+                                selectedDepartment
+                                  ? "text-[#313607] font-medium"
+                                  : "text-[#313607]/45"
+                              }`}
+                            >
+                              {!selectedInstitutionId
+                                ? "Select campus first"
+                                : isLoadingDepartments
+                                  ? "Loading branches..."
+                                  : selectedDepartment?.name || "Select branch"}
+                            </span>
+                            <ChevronDown
+                              className="w-4 h-4 text-[#313607]/60 shrink-0"
+                              aria-hidden="true"
+                            />
+                          </button>
                           {errors.departmentId && (
                             <p className="text-xs text-red-600 mt-1 font-medium">
                               {errors.departmentId.message}
@@ -1729,24 +1874,44 @@ export default function RegisterPage({
                         <label htmlFor="reg-sector" className={LABEL_CLASS}>
                           Employment Sector (Optional)
                         </label>
+                        {/* Desktop native select */}
                         <select
                           id="reg-sector"
                           {...register("employmentSector")}
-                          className={`${INPUT_BASE_CLASS} cursor-pointer`}
+                          className={`hidden sm:block ${INPUT_BASE_CLASS} cursor-pointer`}
                         >
                           <option value="">Select sector (optional)</option>
-                          <option value="GOVERNMENT">Government</option>
-                          <option value="PSU">PSU</option>
-                          <option value="PRIVATE">Private</option>
-                          <option value="BUSINESS">Business</option>
-                          <option value="SELF_EMPLOYED">Self Employed</option>
-                          <option value="HIGHER_EDUCATION">
-                            Higher Education
-                          </option>
-                          <option value="JOB_SEEKING">Job Seeking</option>
-                          <option value="RETIRED">Retired</option>
-                          <option value="OTHER">Other</option>
+                          {EMPLOYMENT_SECTOR_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
                         </select>
+
+                        {/* Mobile trigger button opening Sector Bottom Drawer */}
+                        <button
+                          type="button"
+                          aria-haspopup="dialog"
+                          aria-expanded={activeMobileDrawer === "sector"}
+                          onClick={() => setActiveMobileDrawer("sector")}
+                          className={`sm:hidden flex items-center justify-between text-left ${INPUT_BASE_CLASS} cursor-pointer`}
+                        >
+                          <span
+                            className={
+                              watched.employmentSector
+                                ? "text-[#313607] font-medium"
+                                : "text-[#313607]/45"
+                            }
+                          >
+                            {EMPLOYMENT_SECTOR_OPTIONS.find(
+                              (opt) => opt.value === watched.employmentSector
+                            )?.label || "Select sector (optional)"}
+                          </span>
+                          <ChevronDown
+                            className="w-4 h-4 text-[#313607]/60 shrink-0"
+                            aria-hidden="true"
+                          />
+                        </button>
                       </div>
 
                       {/* Interactive Skill Tag Chip Selector */}
@@ -1988,6 +2153,230 @@ export default function RegisterPage({
           </aside>
         </div>
       </div>
+
+      {/* Unified Mobile Select Bottom Drawer (Country Code, Batch, Department, Sector) */}
+      <AnimatePresence>
+        {activeMobileDrawer && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              activeMobileDrawer === "countryCode"
+                ? "Select country code"
+                : activeMobileDrawer === "batch"
+                  ? "Select batch year"
+                  : activeMobileDrawer === "department"
+                    ? "Select department"
+                    : "Select employment sector"
+            }
+            className="sm:hidden fixed inset-0 z-50 flex items-end"
+          >
+            {/* Backdrop */}
+            <motion.div
+              aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setActiveMobileDrawer(null)}
+              className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+            />
+
+            {/* Bottom Sheet Panel */}
+            <motion.div
+              initial={prefersReducedMotion ? { opacity: 0 } : { y: "100%" }}
+              animate={prefersReducedMotion ? { opacity: 1 } : { y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { y: "100%" }}
+              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 w-full rounded-t-3xl bg-[#FAF9F6] border-t border-[#313607]/15 shadow-2xl max-h-[72vh] flex flex-col"
+            >
+              {/* Drag Handle */}
+              <div className="pt-3 pb-1 flex justify-center shrink-0">
+                <span
+                  aria-hidden="true"
+                  className="w-10 h-1 rounded-full bg-[#313607]/20"
+                />
+              </div>
+
+              {/* Drawer Header */}
+              <div className="px-5 py-3 border-b border-[#313607]/10 flex items-center justify-between gap-3 shrink-0">
+                <div>
+                  <h3 className="text-base font-bold text-[#313607]">
+                    {activeMobileDrawer === "countryCode"
+                      ? "Select Country Code"
+                      : activeMobileDrawer === "batch"
+                        ? "Select Batch Year"
+                        : activeMobileDrawer === "department"
+                          ? "Select Department"
+                          : "Select Employment Sector"}
+                  </h3>
+                  <p className="text-xs text-[#313607]/60 tabular-nums">
+                    {activeMobileDrawer === "countryCode"
+                      ? "Choose your phone dial code"
+                      : activeMobileDrawer === "batch"
+                        ? `${batches[batches.length - 1]} – ${batches[0]}`
+                        : activeMobileDrawer === "department"
+                          ? selectedInstitution?.shortName ||
+                            "Choose your engineering branch"
+                          : "Optional — tap to select or clear"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveMobileDrawer(null)}
+                  aria-label="Close selector"
+                  className="w-9 h-9 rounded-full bg-[#EBE7E2] text-[#313607] flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Drawer Content by Type */}
+              {activeMobileDrawer === "batch" && (
+                <div className="p-4 pb-8 overflow-y-auto grid grid-cols-4 gap-2.5">
+                  {batches.map((year) => {
+                    const isSelected = watched.batch === year;
+                    return (
+                      <button
+                        key={year}
+                        type="button"
+                        onClick={() => {
+                          setValue("batch", year, {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          });
+                          setActiveMobileDrawer(null);
+                        }}
+                        className={`h-11 rounded-xl text-sm font-semibold tabular-nums flex items-center justify-center gap-1 transition-colors duration-150 cursor-pointer ${
+                          isSelected
+                            ? "bg-[#313607] text-white shadow-xs"
+                            : "bg-white border border-[#313607]/12 text-[#313607] active:bg-[#EBE7E2]"
+                        }`}
+                      >
+                        <span>{year}</span>
+                        {isSelected && (
+                          <Check className="w-3.5 h-3.5 text-[#D8369C] shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {activeMobileDrawer === "department" && (
+                <div className="p-4 pb-8 overflow-y-auto flex flex-col gap-2.5">
+                  {departments.map((dept) => {
+                    const isSelected = watched.departmentId === dept._id;
+                    return (
+                      <button
+                        key={dept._id}
+                        type="button"
+                        onClick={() => {
+                          setValue("departmentId", dept._id, {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          });
+                          setActiveMobileDrawer(null);
+                        }}
+                        className={`min-h-[48px] px-4 py-3 rounded-xl text-sm font-semibold text-left flex items-center justify-between gap-3 transition-colors duration-150 cursor-pointer ${
+                          isSelected
+                            ? "bg-[#313607] text-white shadow-xs"
+                            : "bg-white border border-[#313607]/12 text-[#313607] active:bg-[#EBE7E2]"
+                        }`}
+                      >
+                        <span>{dept.name}</span>
+                        {isSelected && (
+                          <Check className="w-4 h-4 text-[#D8369C] shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {activeMobileDrawer === "sector" && (
+                <div className="p-4 pb-8 overflow-y-auto space-y-2.5">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {EMPLOYMENT_SECTOR_OPTIONS.map((opt) => {
+                      const isSelected = watched.employmentSector === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            setValue("employmentSector", opt.value, {
+                              shouldValidate: false,
+                              shouldDirty: true,
+                            });
+                            setActiveMobileDrawer(null);
+                          }}
+                          className={`min-h-[46px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left flex items-center justify-between gap-2 transition-colors duration-150 cursor-pointer ${
+                            isSelected
+                              ? "bg-[#313607] text-white shadow-xs"
+                              : "bg-white border border-[#313607]/12 text-[#313607] active:bg-[#EBE7E2]"
+                          }`}
+                        >
+                          <span className="truncate">{opt.label}</span>
+                          {isSelected && (
+                            <Check className="w-3.5 h-3.5 text-[#D8369C] shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {watched.employmentSector && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setValue("employmentSector", "", {
+                          shouldValidate: false,
+                          shouldDirty: true,
+                        });
+                        setActiveMobileDrawer(null);
+                      }}
+                      className="w-full h-11 rounded-xl border border-[#313607]/15 bg-[#EBE7E2]/60 text-xs font-semibold text-[#313607]/75 cursor-pointer"
+                    >
+                      Clear selection
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {activeMobileDrawer === "countryCode" && (
+                <div className="p-4 pb-8 overflow-y-auto grid grid-cols-2 gap-2.5">
+                  {COUNTRY_CODES.map((c) => {
+                    const isSelected = watched.countryCode === c.code;
+                    return (
+                      <button
+                        key={c.code}
+                        type="button"
+                        onClick={() => {
+                          setValue("countryCode", c.code, {
+                            shouldValidate: false,
+                            shouldDirty: true,
+                          });
+                          if (getValues("phone")) void trigger("phone");
+                          setActiveMobileDrawer(null);
+                        }}
+                        className={`min-h-[46px] px-3.5 py-2.5 rounded-xl text-sm font-semibold tabular-nums flex items-center justify-between gap-2 transition-colors duration-150 cursor-pointer ${
+                          isSelected
+                            ? "bg-[#313607] text-white shadow-xs"
+                            : "bg-white border border-[#313607]/12 text-[#313607] active:bg-[#EBE7E2]"
+                        }`}
+                      >
+                        <span>{c.label}</span>
+                        {isSelected && (
+                          <Check className="w-3.5 h-3.5 text-[#D8369C] shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Bottom Error Toast (Mobile-First, Always Visible) */}
       <AnimatePresence>

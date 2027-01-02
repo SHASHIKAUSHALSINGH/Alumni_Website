@@ -1,0 +1,292 @@
+/* Hallmark · theme: hum · genre: playful · component: DepartmentCard */
+/* Critique: tactile cut-paper card stock for academic departments with custom geometric branch stamps, ruled BTEUP spec strip, pear seat highlight on hover, and blue focus/link cues */
+
+.hum-depts {
+  --hum-paper: oklch(97% 0.012 95);
+  --hum-paper-2: oklch(94.5% 0.018 95);
+  --hum-ink: oklch(20% 0.014 255);
+  --hum-ink-2: oklch(29% 0.014 255);
+  --hum-muted: oklch(47% 0.014 255);
+  --hum-rule: oklch(87% 0.016 95);
+  --hum-accent: oklch(87% 0.175 96);
+  --hum-accent-deep: oklch(72% 0.16 92);
+  --hum-accent-2: oklch(50% 0.17 250);
+  --hum-accent-3: oklch(70% 0.2 22);
+  --hum-mint: oklch(82% 0.15 152);
+  --hum-mint-deep: oklch(48% 0.12 155);
+  --hum-focus: oklch(50% 0.17 250);
+  --hum-card: oklch(98.8% 0.007 95);
+  --hum-edge: oklch(83% 0.04 88);
+  --hum-font: "Chillax", ui-rounded, ui-sans-serif, sans-serif;
+  --hum-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --hum-radius-card: 20px;
+  --hum-radius-stamp: 14px;
+  --hum-ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  --hum-dur-micro: 160ms;
+  --hum-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.045'/%3E%3C/svg%3E");
+  --hum-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.03 0.32' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.035'/%3E%3C/svg%3E");
+
+  font-family: var(--hum-font);
+  color: var(--hum-ink);
+}
+
+.hum-depts__heading {
+  font-family: var(--hum-font);
+  font-weight: 600;
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--hum-ink);
+}
+
+.hum-depts__sub {
+  font-family: var(--hum-font);
+  font-weight: 500;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--hum-muted);
+  margin-top: 6px;
+}
+
+.hum-depts__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+@media (min-width: 768px) {
+  .hum-depts__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+/* Tactile Cut-Paper Department Card */
+.hum-dept-card {
+  --edge: 5px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 22px 18px;
+  border-radius: var(--hum-radius-card);
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-card);
+  color: var(--hum-ink);
+  text-decoration: none;
+  box-shadow:
+    inset 0 1px 0 oklch(99.5% 0.004 95 / 0.92),
+    inset 0 0 0 1px var(--hum-rule),
+    0 var(--edge) 0 0 var(--hum-edge),
+    2px calc(var(--edge) + 6px) 16px -6px oklch(20% 0.014 255 / 0.16);
+  transition:
+    translate var(--hum-dur-micro) var(--hum-ease-snap),
+    box-shadow var(--hum-dur-micro) var(--hum-ease-snap);
+}
+
+.hum-dept-card:hover {
+  --edge: 7px;
+  translate: 0 -2px;
+}
+
+.hum-dept-card:active {
+  --edge: 1px;
+  translate: 0 4px;
+}
+
+.hum-dept-card:focus-visible {
+  outline: 2.5px solid var(--hum-focus);
+  outline-offset: 3px;
+}
+
+.hum-dept-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.hum-dept-card__identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Custom Geometric Cut-Paper Stamp */
+.hum-dept-card__stamp {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--hum-radius-stamp);
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-paper-2);
+  box-shadow:
+    inset 0 0 0 1px var(--hum-rule),
+    0 2px 0 0 var(--hum-edge);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color var(--hum-dur-micro) var(--hum-ease-snap);
+}
+
+.hum-dept-card:hover .hum-dept-card__stamp {
+  background: var(--hum-grain), var(--hum-fibre), var(--hum-paper);
+}
+
+.hum-dept-card__title {
+  font-family: var(--hum-font);
+  font-weight: 600;
+  font-size: 1.08rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--hum-ink);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+/* Tactile Seat Badge */
+.hum-dept-card__seats {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--hum-paper-2);
+  box-shadow: inset 0 0 0 1px var(--hum-rule);
+  font-family: var(--hum-font);
+  font-weight: 600;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--hum-ink-2);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background-color var(--hum-dur-micro) var(--hum-ease-snap),
+    color var(--hum-dur-micro) var(--hum-ease-snap);
+}
+
+.hum-dept-card:hover .hum-dept-card__seats {
+  background: var(--hum-accent);
+  color: var(--hum-ink);
+  box-shadow: inset 0 0 0 1px var(--hum-accent-deep);
+}
+
+/* Ruled Spec Ledger (replaces floating grey pill chips) */
+.hum-dept-card__specs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--hum-paper);
+  box-shadow: inset 0 0 0 1px var(--hum-rule);
+}
+
+.hum-dept-card__spec {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 16px;
+  margin-right: 16px;
+  border-right: 1px solid var(--hum-rule);
+}
+
+.hum-dept-card__spec:last-child {
+  padding-right: 0;
+  margin-right: 0;
+  border-right: 0;
+}
+
+.hum-dept-card__spec-label {
+  font-family: var(--hum-font);
+  font-weight: 500;
+  font-size: 0.72rem;
+  color: var(--hum-muted);
+}
+
+.hum-dept-card__spec-val {
+  font-family: var(--hum-mono);
+  font-weight: 500;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--hum-ink);
+}
+
+.hum-dept-card__spec-val--text {
+  font-family: var(--hum-font);
+  font-weight: 600;
+}
+
+/* Footer Row */
+.hum-dept-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hum-rule);
+}
+
+.hum-dept-card__meta {
+  font-family: var(--hum-font);
+  font-weight: 500;
+  font-size: 0.8rem;
+  color: var(--hum-muted);
+}
+
+.hum-dept-card__action {
+  font-family: var(--hum-font);
+  font-weight: 600;
+  font-size: 0.84rem;
+  color: var(--hum-accent-2);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--hum-dur-micro) var(--hum-ease-snap);
+}
+
+.hum-dept-card:hover .hum-dept-card__action {
+  text-decoration-color: var(--hum-accent-2);
+}
+
+/* Stamp SVG strokes */
+.hum-stamp__ink {
+  stroke: var(--hum-ink);
+  fill: none;
+}
+
+.hum-stamp__coral {
+  fill: var(--hum-accent-3);
+  stroke: var(--hum-accent-3);
+}
+
+.hum-stamp__pear {
+  fill: var(--hum-accent-deep);
+  stroke: var(--hum-accent-deep);
+}
+
+.hum-stamp__blue {
+  fill: var(--hum-accent-2);
+  stroke: var(--hum-accent-2);
+}
+
+.hum-stamp__mint {
+  fill: var(--hum-mint-deep);
+  stroke: var(--hum-mint-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .hum-dept-card,
+  .hum-dept-card__stamp,
+  .hum-dept-card__seats,
+  .hum-dept-card__action {
+    transition: none;
+  }
+
+  .hum-dept-card:hover,
+  .hum-dept-card:active {
+    translate: 0 0;
+  }
+}
