@@ -180,7 +180,7 @@ export default function Footer() {
       </div>
 
       {/* Zone 1: Top Content Area */}
-      <div className="relative z-10 max-w-7xl mx-auto w-full px-6 pt-16 pb-10">
+      <div className="relative z-10 max-w-6xl mx-auto w-full px-4 sm:px-6 pt-16 pb-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
           {/* Left Brand Column & Closing CTA */}
           <div className="lg:col-span-5">
@@ -248,7 +248,7 @@ export default function Footer() {
           </div>
 
           {/* Right Balanced 2-Column Navigation */}
-          <div className="lg:col-span-7 grid grid-cols-2 gap-8 lg:pl-16">
+          <div className="lg:col-span-7 flex flex-wrap justify-start lg:justify-end gap-12 sm:gap-16">
             <div>
               <h3 className={HEADING_CLASS}>EXPLORE</h3>
               <ul className="space-y-3 list-none p-0 m-0">
@@ -296,12 +296,12 @@ export default function Footer() {
       {/* Zone 2: Open Middle Breathing Space (Zero text covering the glowing tree & rings) */}
       <div
         aria-hidden="true"
-        className="relative z-10 min-h-[90px] sm:min-h-[140px] md:min-h-[190px] pointer-events-none"
+        className="relative z-10 min-h-[140px] md:min-h-[180px] pointer-events-none"
       />
 
       {/* Zone 3: Absolute Bottom Legal Bar */}
       <div className="relative z-10 border-t border-white/10">
-        <div className="max-w-7xl mx-auto w-full px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/55">
+        <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/55">
           <p className="text-center sm:text-left">
             Made by{" "}
             <Link
